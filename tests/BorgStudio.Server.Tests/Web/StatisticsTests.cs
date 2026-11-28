@@ -167,7 +167,9 @@ public sealed class StatisticsTests
         using var server = new TestServer();
         (await SignInTests.CompleteSetupAsync(server, twoFactor: false)).Dispose();
         var adminId = await SignInTests.AdminIdAsync(server);
-        var start = new DateTimeOffset(2026, 11, 25, 9, 58, 0, TimeSpan.Zero);
+        // Two minutes before a full hour, ahead of the test clock (it cannot go back).
+        var now = server.Clock.GetUtcNow();
+        var start = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 58, 0, TimeSpan.Zero).AddHours(1);
 
         for (var minute = 0; minute < 4; minute++)
         {
