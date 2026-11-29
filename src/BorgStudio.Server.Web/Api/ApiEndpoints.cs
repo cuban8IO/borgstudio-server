@@ -44,6 +44,7 @@ internal static class ApiEndpoints
         secured.MapGet("/repositories/{id:guid}", GetRepositoryAsync);
         secured.MapPut("/repositories/{id:guid}/ssh-key", SetSshKeyAsync);
         secured.MapPost("/repositories/{id:guid}/reports", AddReportAsync);
+        secured.MapDelete("/device", UnpairAsync);
 
         // Unknown paths below /api answer in JSON too, not with the HTML page for "not found".
         api.MapFallback(() => TypedResults.Json(new ApiError("not_found", "There is no such interface."), statusCode: StatusCodes.Status404NotFound))
@@ -228,6 +229,13 @@ internal static class ApiEndpoints
             : TypedResults.Json(new ApiError("not_found", string.Join(" ", result.Errors)), statusCode: StatusCodes.Status404NotFound);
     }
 
+    /// <summary>The app ends its pairing (or a token revokes itself): its token and SSH keys go.</summary>
+    private static async Task<NoContent> UnpairAsync(IDispatcher dispatcher, HttpContext context)
+    {
+        await dispatcher.SendAsync(new RevokeDeviceCommand(UserId(context.User), DeviceId(context.User)));
+        return TypedResults.NoContent();
+    }
+
     /// <param name="Access">"full" or "appendOnly".</param>
     public sealed record RepositoryResponse(
         Guid Id,
@@ -245,7 +253,8 @@ internal static class ApiEndpoints
         OwnerQuotaResponse? OwnerQuota,
         LastAccessResponse? LastAccess,
         IReadOnlyList<ParticipantResponse> Participants,
-        bool IsMoving)
+        bool IsMoving,
+        bool ParticipantsHidden)
     {
         public static RepositoryResponse From(RepositoryStats stats) => new(
             stats.Id,
@@ -263,7 +272,8 @@ internal static class ApiEndpoints
             stats.OwnerQuota is { } q ? new OwnerQuotaResponse(q.UsedBytes, q.QuotaBytes!.Value) : null,
             stats.LastAccess is { } a ? new LastAccessResponse(a.At, a.UserName, a.By) : null,
             [.. stats.Participants.Select(p => new ParticipantResponse(p.UserName, AccessName(p.Access), p.IsOwner))],
-            stats.IsMoving);
+            stats.IsMoving,
+            stats.ParticipantsHidden);
     }
 
     public sealed record OwnerQuotaResponse(long UsedBytes, long QuotaBytes);
