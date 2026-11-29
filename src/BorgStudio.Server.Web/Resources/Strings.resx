@@ -1728,4 +1728,52 @@
   <data name="TlsSha256" xml:space="preserve">
     <value>SHA-256 fingerprint</value>
   </data>
+  <data name="ArchivesTitle" xml:space="preserve">
+    <value>Archives</value>
+  </data>
+  <data name="ArchivesNotReported" xml:space="preserve">
+    <value>No archive list reported yet. The server cannot read the repository itself: the BorgStudio app sends the list with its next backup or when you open the archives there.</value>
+  </data>
+  <data name="ArchivesReported" xml:space="preserve">
+    <value>As the BorgStudio app listed them – reported {0} by {1}. The server cannot read the repository itself, so archives created or deleted since then are missing.</value>
+  </data>
+  <data name="ArchivesNone" xml:space="preserve">
+    <value>The repository has no archives.</value>
+  </data>
+  <data name="ArchivesCount" xml:space="preserve">
+    <value>{0:N0} archives</value>
+  </data>
+  <data name="ArchivesSearch" xml:space="preserve">
+    <value>Search name, computer or comment</value>
+  </data>
+  <data name="ArchivesNoMatch" xml:space="preserve">
+    <value>No archive matches the search.</value>
+  </data>
+  <data name="ArchivesSizesHint" xml:space="preserve">
+    <value>Sizes, duration and files are known for archives the app created or showed with details. “Added” is what an archive added to the repository when it was created.</value>
+  </data>
+  <data name="ArchiveName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ArchiveCreated" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="ArchiveComputer" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="ArchiveDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="ArchiveOriginal" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ArchiveCompressed" xml:space="preserve">
+    <value>Compressed</value>
+  </data>
+  <data name="ArchiveAdded" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="ArchiveFiles" xml:space="preserve">
+    <value>Files</value>
+  </data>
 </root>

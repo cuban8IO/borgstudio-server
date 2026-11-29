@@ -1,4 +1,5 @@
 using BorgStudio.Server.Domain.Access;
+using BorgStudio.Server.Domain.Archives;
 using BorgStudio.Server.Domain.Settings;
 using BorgStudio.Server.Domain.Statistics;
 using BorgStudio.Server.Domain.Storage;
@@ -37,6 +38,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<StorageSample> StorageSamples => Set<StorageSample>();
 
     public DbSet<SystemSample> SystemSamples => Set<SystemSample>();
+
+    public DbSet<ReportedArchive> ReportedArchives => Set<ReportedArchive>();
+
+    public DbSet<ArchiveListState> ArchiveLists => Set<ArchiveListState>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -193,6 +198,30 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             report.Property(r => r.StartedAt).HasConversion(unixMilliseconds);
             report.Property(r => r.ReceivedAt).HasConversion(unixMilliseconds);
             report.HasIndex(r => new { r.RepositoryId, r.StartedAt });
+        });
+
+        builder.Entity<ReportedArchive>(archive =>
+        {
+            archive.ToTable("ReportedArchives");
+            archive.HasKey(a => a.Id);
+            archive.Property(a => a.BorgId).HasMaxLength(ReportedArchive.BorgIdLength).IsRequired();
+            archive.Property(a => a.Name).HasMaxLength(ReportedArchive.NameMaxLength).IsRequired();
+            archive.Property(a => a.Hostname).HasMaxLength(ReportedArchive.TextMaxLength);
+            archive.Property(a => a.Username).HasMaxLength(ReportedArchive.TextMaxLength);
+            archive.Property(a => a.Comment).HasMaxLength(ReportedArchive.CommentMaxLength);
+            archive.Property(a => a.Start).HasConversion(unixMilliseconds);
+            archive.HasIndex(a => new { a.RepositoryId, a.BorgId }).IsUnique();
+            archive.HasOne<BackupRepository>().WithMany().HasForeignKey(a => a.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ArchiveListState>(state =>
+        {
+            state.ToTable("ArchiveLists");
+            state.HasKey(s => s.RepositoryId);
+            state.Property(s => s.UserId).HasMaxLength(450).IsRequired();
+            state.Property(s => s.By).HasMaxLength(100);
+            state.Property(s => s.ReportedAt).HasConversion(unixMilliseconds);
+            state.HasOne<BackupRepository>().WithMany().HasForeignKey(s => s.RepositoryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<StorageSample>(sample =>

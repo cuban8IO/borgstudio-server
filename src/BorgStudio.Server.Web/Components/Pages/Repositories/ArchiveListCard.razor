@@ -1,0 +1,112 @@
+@using System.Globalization
+@using BorgStudio.Server.Application.Archives
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+
+@* The repository's archives as the BorgStudio apps last listed them: the server cannot read an
+   encrypted repository itself, so the list is as fresh as the last report. *@
+<MudPaper Outlined="true" Class="pa-4">
+    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.ArchivesTitle</MudText>
+    @if (archives is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (archives.ReportedAt is not { } reportedAt)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Strings.ArchivesNotReported</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+            @string.Format(Strings.ArchivesReported, Formats.When(reportedAt), Reporter(archives))
+        </MudText>
+        @if (archives.Archives.Count == 0)
+        {
+            <MudText Typo="Typo.body2">@Strings.ArchivesNone</MudText>
+        }
+        else
+        {
+            <MudTable Items="archives.Archives" Filter="Matches" Hover="true" Outlined="true" Elevation="0" Breakpoint="Breakpoint.Sm" Dense="true"
+                      RowsPerPage="25">
+                <ToolBarContent>
+                    <MudText Typo="Typo.subtitle2">@string.Format(Strings.ArchivesCount, archives.Archives.Count)</MudText>
+                    <MudSpacer />
+                    <MudTextField @bind-Value="search" Placeholder="@Strings.ArchivesSearch" Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Small" Immediate="true" Clearable="true"
+                                  Class="mt-0" Style="max-width: 20rem" aria-label="@Strings.ArchivesSearch" />
+                </ToolBarContent>
+                <HeaderContent>
+                    <MudTh>@Strings.ArchiveName</MudTh>
+                    <MudTh>@Strings.ArchiveCreated</MudTh>
+                    <MudTh>@Strings.ArchiveComputer</MudTh>
+                    <MudTh>@Strings.ArchiveDuration</MudTh>
+                    <MudTh>@Strings.ArchiveOriginal</MudTh>
+                    <MudTh>@Strings.ArchiveCompressed</MudTh>
+                    <MudTh>@Strings.ArchiveAdded</MudTh>
+                    <MudTh>@Strings.ArchiveFiles</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@Strings.ArchiveName">
+                        <span class="text-break">@context.Name</span>
+                        @if (context.Comment is { } comment)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@comment</MudText>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveCreated">@Formats.When(context.Start)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveComputer">@Computer(context)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveDuration">@(context.DurationSeconds is { } d ? Formats.Duration(d) : "–")</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveOriginal">@SizeOf(context.OriginalBytes)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveCompressed">@SizeOf(context.CompressedBytes)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveAdded">@SizeOf(context.AddedBytes)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveFiles">@(context.Files?.ToString("N0", CultureInfo.CurrentCulture) ?? "–")</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2">@Strings.ArchivesNoMatch</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager HideRowsPerPage="true" />
+                </PagerContent>
+            </MudTable>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">@Strings.ArchivesSizesHint</MudText>
+        }
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    private RepositoryArchives? archives;
+    private string? search;
+
+    protected override async Task OnParametersSetAsync() =>
+        archives = await Dispatcher.QueryAsync(new GetRepositoryArchivesQuery(ActingUserId, RepositoryId))
+            ?? new RepositoryArchives(null, null, null, []);
+
+    private bool Matches(ArchiveItem archive) =>
+        string.IsNullOrWhiteSpace(search)
+        || archive.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+        || archive.Hostname?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true
+        || archive.Comment?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true;
+
+    private static string Reporter(RepositoryArchives list) => (list.ReportedBy, list.By) switch
+    {
+        ({ } user, { } by) when by != user => $"{by} ({user})",
+        (_, { } by) => by,
+        ({ } user, null) => user,
+        _ => "?",
+    };
+
+    private static string Computer(ArchiveItem archive) => (archive.Hostname, archive.Username) switch
+    {
+        ({ } host, { } user) => $"{user}@{host}",
+        ({ } host, null) => host,
+        _ => "–",
+    };
+
+    private static string SizeOf(long? bytes) => bytes is { } value ? ByteSize.Format(value) : "–";
+}

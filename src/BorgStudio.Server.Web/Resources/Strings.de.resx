@@ -1728,4 +1728,52 @@
   <data name="TlsSha256" xml:space="preserve">
     <value>SHA-256-Fingerabdruck</value>
   </data>
+  <data name="ArchivesTitle" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="ArchivesNotReported" xml:space="preserve">
+    <value>Noch keine Archivliste gemeldet. Der Server kann das Repository nicht selbst lesen: Die BorgStudio-App schickt die Liste mit der nächsten Sicherung oder wenn du dort die Archive öffnest.</value>
+  </data>
+  <data name="ArchivesReported" xml:space="preserve">
+    <value>So wie die BorgStudio-App sie aufgelistet hat – gemeldet {0} von {1}. Der Server kann das Repository nicht selbst lesen; seitdem erstellte oder gelöschte Archive fehlen also.</value>
+  </data>
+  <data name="ArchivesNone" xml:space="preserve">
+    <value>Das Repository hat keine Archive.</value>
+  </data>
+  <data name="ArchivesCount" xml:space="preserve">
+    <value>{0:N0} Archive</value>
+  </data>
+  <data name="ArchivesSearch" xml:space="preserve">
+    <value>Name, Rechner oder Kommentar suchen</value>
+  </data>
+  <data name="ArchivesNoMatch" xml:space="preserve">
+    <value>Kein Archiv passt zur Suche.</value>
+  </data>
+  <data name="ArchivesSizesHint" xml:space="preserve">
+    <value>Größen, Dauer und Dateien sind für Archive bekannt, die die App erstellt oder mit Details angezeigt hat. „Neu“ ist, was ein Archiv beim Erstellen zum Repository hinzugefügt hat.</value>
+  </data>
+  <data name="ArchiveName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ArchiveCreated" xml:space="preserve">
+    <value>Erstellt</value>
+  </data>
+  <data name="ArchiveComputer" xml:space="preserve">
+    <value>Rechner</value>
+  </data>
+  <data name="ArchiveDuration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="ArchiveOriginal" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="ArchiveCompressed" xml:space="preserve">
+    <value>Komprimiert</value>
+  </data>
+  <data name="ArchiveAdded" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="ArchiveFiles" xml:space="preserve">
+    <value>Dateien</value>
+  </data>
 </root>
