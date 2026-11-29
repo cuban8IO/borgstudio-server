@@ -4,10 +4,12 @@ using BorgStudio.Server.Application.Abstractions;
 using BorgStudio.Server.Application.Abstractions.Access;
 using BorgStudio.Server.Application.Abstractions.Messaging;
 using BorgStudio.Server.Application.Access;
+using BorgStudio.Server.Application.Archives;
 using BorgStudio.Server.Application.Settings;
 using BorgStudio.Server.Application.Statistics;
 using BorgStudio.Server.Application.Storage;
 using BorgStudio.Server.Domain;
+using BorgStudio.Server.Domain.Archives;
 using BorgStudio.Server.Domain.Statistics;
 using BorgStudio.Server.Domain.Storage;
 using BorgStudio.Server.Web.Authentication;
@@ -179,11 +181,12 @@ internal static class ApiEndpoints
     /// A run the app did (backup, check, prune, compact) and what borg said about it. The server
     /// cannot read the repository, so this is where archives, savings and results come from.
     /// </summary>
-    /// <param name="Kind">"backup", "check", "prune" or "compact".</param>
-    /// <param name="Outcome">"succeeded", "warnings", "failed", "cancelled" or "skipped".</param>
+    /// <param name="Kind">"backup", "check", "prune" or "compact"; "archives" for a list of the archives alone (no run).</param>
+    /// <param name="Outcome">"succeeded", "warnings", "failed", "cancelled" or "skipped" (not needed for "archives").</param>
+    /// <param name="ArchiveList">All archives of the repository as the app listed them just now; <c>null</c> if it did not list them.</param>
     public sealed record ReportRequest(
         string Kind,
-        string Outcome,
+        string? Outcome,
         DateTimeOffset StartedAt,
         double DurationSeconds,
         string? ArchiveName,
@@ -195,20 +198,84 @@ internal static class ApiEndpoints
         long? TotalSize,
         long? TotalCompressedSize,
         long? UniqueCompressedSize,
-        string? Message);
+        string? Message,
+        IReadOnlyList<ReportedArchiveRequest>? ArchiveList = null);
+
+    /// <summary>One archive as <c>borg list</c> (and, where the app loaded them, <c>borg info</c>) gave it.</summary>
+    /// <param name="Id">borg's archive id (64 hexadecimal characters).</param>
+    public sealed record ReportedArchiveRequest(
+        string Id,
+        string Name,
+        DateTimeOffset Start,
+        string? Hostname = null,
+        string? Username = null,
+        string? Comment = null,
+        double? DurationSeconds = null,
+        long? OriginalSize = null,
+        long? CompressedSize = null,
+        long? Files = null);
+
+    /// <summary>What "kind" says when the app only reports its archive list.</summary>
+    public const string ArchiveListKind = "archives";
 
     private static async Task<Results<NoContent, JsonHttpResult<ApiError>>> AddReportAsync(
         Guid id, ReportRequest request, IDispatcher dispatcher, HttpContext context)
     {
-        if (!Enum.TryParse<AppReportKind>(request.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind)
-            || !Enum.TryParse<AppReportOutcome>(request.Outcome, ignoreCase: true, out var outcome) || !Enum.IsDefined(outcome))
+        var listOnly = string.Equals(request.Kind, ArchiveListKind, StringComparison.OrdinalIgnoreCase);
+        AppReportKind kind = default;
+        AppReportOutcome outcome = default;
+        if (!listOnly
+            && (!Enum.TryParse(request.Kind, ignoreCase: true, out kind) || !Enum.IsDefined(kind)
+                || !Enum.TryParse(request.Outcome, ignoreCase: true, out outcome) || !Enum.IsDefined(outcome)))
         {
             return TypedResults.Json(new ApiError("invalid_request", "kind or outcome is unknown."), statusCode: StatusCodes.Status400BadRequest);
         }
 
+        if (listOnly && request.ArchiveList is null)
+        {
+            return TypedResults.Json(new ApiError("invalid_request", "archiveList is missing."), statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (request.ArchiveList is { } list
+            && (list.Count > ReportArchiveListLimit || list.Any(a => a is null || !ReportedArchive.IsBorgId(a.Id) || string.IsNullOrWhiteSpace(a.Name))))
+        {
+            return TypedResults.Json(new ApiError("invalid_request", "archiveList has an archive without a valid id or name, or too many archives."),
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var by = context.User.FindFirstValue(ClaimTypes.Name) is { } user ? DeviceName(context.User) ?? user : null;
+
+        // The list first: a backup's figures then belong to an archive the list knows.
+        if (request.ArchiveList is { } archives)
+        {
+            var listed = await dispatcher.SendAsync(new ReportArchiveListCommand(
+                UserId(context.User),
+                by,
+                id,
+                [.. archives.Select(a => new ArchiveFacts(a.Id, a.Name, a.Start)
+                {
+                    Hostname = a.Hostname,
+                    Username = a.Username,
+                    Comment = a.Comment,
+                    DurationSeconds = a.DurationSeconds,
+                    OriginalBytes = a.OriginalSize,
+                    CompressedBytes = a.CompressedSize,
+                    Files = a.Files,
+                })]));
+            if (!listed.Succeeded)
+            {
+                return TypedResults.Json(new ApiError("not_found", string.Join(" ", listed.Errors)), statusCode: StatusCodes.Status404NotFound);
+            }
+        }
+
+        if (listOnly)
+        {
+            return TypedResults.NoContent();
+        }
+
         var result = await dispatcher.SendAsync(new AddAppReportCommand(
             UserId(context.User),
-            context.User.FindFirstValue(ClaimTypes.Name) is { } user ? DeviceName(context.User) ?? user : null,
+            by,
             id,
             kind,
             outcome,
@@ -219,7 +286,7 @@ internal static class ApiEndpoints
             request.CompressedSize,
             request.DeduplicatedSize,
             request.Files,
-            request.Archives,
+            request.Archives ?? request.ArchiveList?.Count,
             request.TotalSize,
             request.TotalCompressedSize,
             request.UniqueCompressedSize,
@@ -228,6 +295,9 @@ internal static class ApiEndpoints
             ? TypedResults.NoContent()
             : TypedResults.Json(new ApiError("not_found", string.Join(" ", result.Errors)), statusCode: StatusCodes.Status404NotFound);
     }
+
+    /// <summary>The most archives one report may list.</summary>
+    public const int ReportArchiveListLimit = 100_000;
 
     /// <summary>The app ends its pairing (or a token revokes itself): its token and SSH keys go.</summary>
     private static async Task<NoContent> UnpairAsync(IDispatcher dispatcher, HttpContext context)

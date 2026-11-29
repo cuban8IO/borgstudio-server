@@ -1,6 +1,7 @@
 using BorgStudio.Server.Application.Abstractions;
 using BorgStudio.Server.Application.Abstractions.Access;
 using BorgStudio.Server.Application.Abstractions.Accounts;
+using BorgStudio.Server.Application.Abstractions.Archives;
 using BorgStudio.Server.Application.Abstractions.Settings;
 using BorgStudio.Server.Application.Abstractions.Setup;
 using BorgStudio.Server.Application.Abstractions.Statistics;
@@ -53,6 +54,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAccessStore, AccessStore>();
         services.AddScoped<IStatisticsStore, StatisticsStore>();
+        services.AddScoped<IArchiveListStore, ArchiveListStore>();
         services.AddSingleton<SystemMetrics>();
         services.AddHostedService<SystemMetricsWorker>();
         services.AddSingleton<IProcessInfo, ProcessInfo>();
