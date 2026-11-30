@@ -94,9 +94,10 @@ public sealed class TestServer : WebApplicationFactory<Program>
             services.AddSingleton<ISshService>(Ssh);
             services.AddSingleton<IRemoteStorage>(Remote);
             services.AddSingleton<IBorgReader>(Borg);
+            services.AddSingleton<BorgStudio.Server.Application.Abstractions.Maintenance.IBorgMaintenance>(Borg);
 
             // Tests run the storage work (measuring, trash, moves) themselves, at the moment they choose.
-            foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker").ToList())
+            foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker" or "MaintenanceWorker").ToList())
             {
                 services.Remove(worker);
             }

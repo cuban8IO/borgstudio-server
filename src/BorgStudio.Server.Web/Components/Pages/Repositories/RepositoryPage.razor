@@ -176,7 +176,12 @@ else
         </MudItem>
 
         <MudItem xs="12">
-            <ArchiveListCard ActingUserId="@actingUserId" RepositoryId="Id" ServerReads="serverReads" @ref="archiveListCard" />
+            <ArchiveListCard ActingUserId="@actingUserId" RepositoryId="Id" ServerReads="serverReads" @ref="archiveListCard"
+                             ArchivesDeleting="OnArchivesDeletingAsync" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MaintenanceCard ActingUserId="@actingUserId" RepositoryId="Id" @ref="maintenanceCard" />
         </MudItem>
 
         <MudItem xs="12">
@@ -214,6 +219,7 @@ else
     private readonly CancellationTokenSource disposed = new();
     private string actingUserId = string.Empty;
     private ArchiveListCard? archiveListCard;
+    private MaintenanceCard? maintenanceCard;
     private bool serverReads;
     private bool isAdministrator;
     private RepositoryDetails? details;
@@ -277,8 +283,21 @@ else
         }
     }
 
+    private async Task OnArchivesDeletingAsync()
+    {
+        if (maintenanceCard is not null)
+        {
+            await maintenanceCard.ReloadAsync();
+        }
+    }
+
     private async Task OnServerReadingChangedAsync()
     {
+        if (maintenanceCard is not null)
+        {
+            await maintenanceCard.ReloadAsync();
+        }
+
         serverReads = (await Dispatcher.QueryAsync(new GetServerReadingQuery(actingUserId, Id)))?.Enabled == true;
         if (archiveListCard is not null)
         {

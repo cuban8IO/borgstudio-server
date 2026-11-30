@@ -55,6 +55,7 @@ builder.Services.AddInfrastructure(builder.Configuration)
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 builder.Services.AddSingleton<IAccountTexts, AccountTexts>();
 builder.Services.AddSingleton<IStorageTexts, StorageTexts>();
+builder.Services.AddSingleton<BorgStudio.Server.Application.Maintenance.IMaintenanceTexts, MaintenanceTexts>();
 builder.Services.AddSingleton<RecoveryCodeFlash>();
 builder.Services.AddWebAuthentication(ServerPaths.FromConfiguration(builder.Configuration));
 

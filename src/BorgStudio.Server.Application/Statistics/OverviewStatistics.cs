@@ -32,6 +32,7 @@ public enum OverviewReason
     BackupWarnings,
     Idle,
     ConnectionFailed,
+    CheckFailed,
 }
 
 /// <summary>The earliest "full" among repositories, users and datastores the viewer may see.</summary>
@@ -135,6 +136,7 @@ internal sealed class GetOverviewStatisticsQueryHandler(
     {
         var last = connections.LastOrDefault(c => c.RepositoryId == repository.Id);
         var backup = reports.LastOrDefault(r => r.RepositoryId == repository.Id && r.Kind == AppReportKind.Backup);
+        var check = reports.LastOrDefault(r => r.RepositoryId == repository.Id && r.Kind == AppReportKind.Check && r.Outcome != AppReportOutcome.Cancelled);
         var fullAt = StorageForecast.FullAt(samples.GetValueOrDefault(repository.Id) ?? [], repository.QuotaBytes);
 
         var (health, reason) = (Health.Ok, OverviewReason.None);
@@ -158,6 +160,11 @@ internal sealed class GetOverviewStatisticsQueryHandler(
         if (fullAt is { } day && day <= DateOnly.FromDateTime(now.UtcDateTime.AddDays(90)))
         {
             Worse(Health.Warning, OverviewReason.FullSoon);
+        }
+
+        if (check is { Outcome: AppReportOutcome.Failed })
+        {
+            Worse(Health.Failed, OverviewReason.CheckFailed);
         }
 
         if (backup is { Outcome: AppReportOutcome.Failed })

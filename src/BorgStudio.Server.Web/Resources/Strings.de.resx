@@ -1947,4 +1947,217 @@
   <data name="ArchivesSearchContents" xml:space="preserve">
     <value>Dateien in allen Archiven suchen</value>
   </data>
+  <data name="ReasonCheckFailed" xml:space="preserve">
+    <value>Die letzte Prüfung hat Probleme gefunden</value>
+  </data>
+  <data name="ErrorMaintenanceInterval" xml:space="preserve">
+    <value>Abstände sind 1 bis 365 Tage.</value>
+  </data>
+  <data name="ErrorMaintenanceWindow" xml:space="preserve">
+    <value>Stunden sind 0 bis 23.</value>
+  </data>
+  <data name="ErrorMaintenanceRule" xml:space="preserve">
+    <value>Die Regel für {0} behält nichts (oder zu viel): Gib mindestens eine Zahl zwischen 1 und 10.000 an.</value>
+  </data>
+  <data name="ErrorMaintenanceRuleDuplicate" xml:space="preserve">
+    <value>Zwei Regeln betreffen dieselben Archive: Gib jedes Präfix nur einmal an.</value>
+  </data>
+  <data name="ErrorMaintenanceNoRules" xml:space="preserve">
+    <value>Das Repository hat noch keine Aufräumregeln: Lege sie unter „Zeitplan und Regeln“ fest.</value>
+  </data>
+  <data name="ErrorMaintenanceNoArchives" xml:space="preserve">
+    <value>Kein Archiv ausgewählt (oder sie sind schon weg).</value>
+  </data>
+  <data name="MaintenanceTitle" xml:space="preserve">
+    <value>Wartung am Server</value>
+  </data>
+  <data name="MaintenanceLastCheck" xml:space="preserve">
+    <value>Letzte Prüfung {0}: {1}</value>
+  </data>
+  <data name="MaintenanceConfigure" xml:space="preserve">
+    <value>Zeitplan und Regeln</value>
+  </data>
+  <data name="MaintenanceNeedsPassphrase" xml:space="preserve">
+    <value>Der Server kann das Repository nur prüfen und aufräumen, solange er seine Passphrase hat („Server liest mit“).</value>
+  </data>
+  <data name="MaintenanceRunningSince" xml:space="preserve">
+    <value>läuft seit {0}</value>
+  </data>
+  <data name="MaintenanceWaiting" xml:space="preserve">
+    <value>wartet, bis niemand das Repository benutzt</value>
+  </data>
+  <data name="MaintenanceQueued" xml:space="preserve">
+    <value>startet gleich</value>
+  </data>
+  <data name="MaintenanceBackupsWait" xml:space="preserve">
+    <value>Sicherungen, die jetzt starten, warten, bis sie fertig ist; BorgStudio zeigt an, dass sie warten.</value>
+  </data>
+  <data name="MaintenanceCheckNow" xml:space="preserve">
+    <value>Jetzt prüfen</value>
+  </data>
+  <data name="MaintenanceVerifyNow" xml:space="preserve">
+    <value>Mit allen Daten prüfen</value>
+  </data>
+  <data name="MaintenancePruneNow" xml:space="preserve">
+    <value>Jetzt aufräumen</value>
+  </data>
+  <data name="MaintenanceCompactNow" xml:space="preserve">
+    <value>Jetzt kompaktieren</value>
+  </data>
+  <data name="MaintenanceWhen" xml:space="preserve">
+    <value>Wann</value>
+  </data>
+  <data name="MaintenanceWhat" xml:space="preserve">
+    <value>Was</value>
+  </data>
+  <data name="MaintenanceResult" xml:space="preserve">
+    <value>Ergebnis</value>
+  </data>
+  <data name="MaintenanceBy" xml:space="preserve">
+    <value>Gestartet von</value>
+  </data>
+  <data name="MaintenanceBySchedule" xml:space="preserve">
+    <value>Zeitplan</value>
+  </data>
+  <data name="MaintenanceSaved" xml:space="preserve">
+    <value>Zeitplan und Regeln gespeichert.</value>
+  </data>
+  <data name="MaintenanceCheckEvery" xml:space="preserve">
+    <value>Prüfung alle {0} Tage</value>
+  </data>
+  <data name="MaintenanceNoCheck" xml:space="preserve">
+    <value>Keine geplante Prüfung</value>
+  </data>
+  <data name="MaintenanceVerifyEvery" xml:space="preserve">
+    <value>alle Daten alle {0} Tage</value>
+  </data>
+  <data name="MaintenancePruneRules" xml:space="preserve">
+    <value>täglich aufräumen mit {0} Regel(n)</value>
+  </data>
+  <data name="MaintenanceNoPrune" xml:space="preserve">
+    <value>keine Aufräumregeln</value>
+  </data>
+  <data name="MaintenanceWindow" xml:space="preserve">
+    <value>nur von {0}:00 bis {1}:00 Uhr</value>
+  </data>
+  <data name="MaintenanceKindCheck" xml:space="preserve">
+    <value>Prüfung</value>
+  </data>
+  <data name="MaintenanceKindVerify" xml:space="preserve">
+    <value>Prüfung mit allen Daten</value>
+  </data>
+  <data name="MaintenanceKindPrune" xml:space="preserve">
+    <value>Aufräumen</value>
+  </data>
+  <data name="MaintenanceKindDelete" xml:space="preserve">
+    <value>Archive löschen</value>
+  </data>
+  <data name="MaintenanceKindCompact" xml:space="preserve">
+    <value>Kompaktieren</value>
+  </data>
+  <data name="MaintenanceCheckSection" xml:space="preserve">
+    <value>Prüfungen</value>
+  </data>
+  <data name="MaintenanceCheckSwitch" xml:space="preserve">
+    <value>Regelmäßig prüfen (borg check)</value>
+  </data>
+  <data name="MaintenanceVerifySwitch" xml:space="preserve">
+    <value>Regelmäßig alle Daten prüfen (--verify-data)</value>
+  </data>
+  <data name="MaintenanceEveryDays" xml:space="preserve">
+    <value>alle … Tage</value>
+  </data>
+  <data name="MaintenanceVerifyHint" xml:space="preserve">
+    <value>Die Prüfung aller Daten liest und entschlüsselt jeden Teil jedes Archivs: Sie dauert lange, und Sicherungen warten so lange.</value>
+  </data>
+  <data name="MaintenanceWindowSwitch" xml:space="preserve">
+    <value>Geplante Arbeiten nur in einem Zeitfenster starten</value>
+  </data>
+  <data name="MaintenanceFromHour" xml:space="preserve">
+    <value>von (Stunde)</value>
+  </data>
+  <data name="MaintenanceToHour" xml:space="preserve">
+    <value>bis (Stunde)</value>
+  </data>
+  <data name="MaintenanceWindowHint" xml:space="preserve">
+    <value>Serverzeit. Was läuft, läuft über das Ende hinaus; Sicherungen, die währenddessen starten, warten.</value>
+  </data>
+  <data name="MaintenancePruneSection" xml:space="preserve">
+    <value>Aufräumregeln</value>
+  </data>
+  <data name="MaintenancePruneHint" xml:space="preserve">
+    <value>Jede Regel betrifft die Archive, deren Name mit ihrem Präfix beginnt (leer: alle). Der Server räumt damit täglich auf und behält Checkpoints. Die eigenen Regeln der Apps laufen weiter wie bisher.</value>
+  </data>
+  <data name="MaintenancePrefix" xml:space="preserve">
+    <value>Name beginnt mit</value>
+  </data>
+  <data name="MaintenancePrefixHint" xml:space="preserve">
+    <value>z. B. laptop-</value>
+  </data>
+  <data name="MaintenanceKeepLast" xml:space="preserve">
+    <value>letzte</value>
+  </data>
+  <data name="MaintenanceKeepDaily" xml:space="preserve">
+    <value>täglich</value>
+  </data>
+  <data name="MaintenanceKeepWeekly" xml:space="preserve">
+    <value>wöchentlich</value>
+  </data>
+  <data name="MaintenanceKeepMonthly" xml:space="preserve">
+    <value>monatlich</value>
+  </data>
+  <data name="MaintenanceKeepYearly" xml:space="preserve">
+    <value>jährlich</value>
+  </data>
+  <data name="MaintenanceKeepWithin" xml:space="preserve">
+    <value>alle der letzten … Tage</value>
+  </data>
+  <data name="MaintenanceRemoveRule" xml:space="preserve">
+    <value>Regel entfernen</value>
+  </data>
+  <data name="MaintenanceAddRule" xml:space="preserve">
+    <value>Regel hinzufügen</value>
+  </data>
+  <data name="MaintenancePreview" xml:space="preserve">
+    <value>Vorschau</value>
+  </data>
+  <data name="MaintenancePreviewSummary" xml:space="preserve">
+    <value>{0} behalten, {1} gelöscht</value>
+  </data>
+  <data name="MaintenanceKept" xml:space="preserve">
+    <value>behalten ({0})</value>
+  </data>
+  <data name="MaintenancePruned" xml:space="preserve">
+    <value>gelöscht</value>
+  </data>
+  <data name="MaintenanceCompactAfter" xml:space="preserve">
+    <value>Nach dem Löschen von Archiven den Platz freigeben (compact; auch nach dem Aufräumen einer App)</value>
+  </data>
+  <data name="MaintenanceWaitingFor" xml:space="preserve">
+    <value>wartet auf die Verbindung von {0}</value>
+  </data>
+  <data name="MaintenanceRestarted" xml:space="preserve">
+    <value>Der Server wurde neu gestartet, während sie lief.</value>
+  </data>
+  <data name="MaintenanceArchivesDeleted" xml:space="preserve">
+    <value>{0} Archiv(e) gelöscht</value>
+  </data>
+  <data name="MaintenanceSpaceFreed" xml:space="preserve">
+    <value>{0} freigegeben</value>
+  </data>
+  <data name="MaintenanceCheckOk" xml:space="preserve">
+    <value>Keine Probleme gefunden.</value>
+  </data>
+  <data name="ArchivesDeleteChosen" xml:space="preserve">
+    <value>{0} löschen</value>
+  </data>
+  <data name="ArchivesDeleteTitle" xml:space="preserve">
+    <value>Archive löschen</value>
+  </data>
+  <data name="ArchivesDeleteConfirm" xml:space="preserve">
+    <value>{0} Archiv(e) endgültig löschen? {1}</value>
+  </data>
+  <data name="ArchivesDeleteQueued" xml:space="preserve">
+    <value>Der Server löscht sie gleich (siehe Wartung).</value>
+  </data>
 </root>

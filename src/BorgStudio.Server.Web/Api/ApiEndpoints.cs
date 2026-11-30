@@ -354,7 +354,9 @@ internal static class ApiEndpoints
         bool IsMoving,
         bool ParticipantsHidden,
         bool ServerReads,
-        bool CanManageServerReading)
+        bool CanManageServerReading,
+        ServerCheckResponse? LastServerCheck,
+        MaintenanceRunningResponse? MaintenanceRunning)
     {
         public static RepositoryResponse From(RepositoryStats stats) => new(
             stats.Id,
@@ -375,8 +377,19 @@ internal static class ApiEndpoints
             stats.IsMoving,
             stats.ParticipantsHidden,
             stats.ServerReads,
-            stats.CanManageServerReading);
+            stats.CanManageServerReading,
+            stats.LastServerCheck is { } check ? new ServerCheckResponse(check.At, check.Outcome, check.VerifiedData, check.Message) : null,
+            stats.MaintenanceRunning is { } running ? new MaintenanceRunningResponse(running.Kind, running.StartedAt, running.Progress) : null);
     }
+
+    /// <summary>The server's last check of the repository.</summary>
+    /// <param name="Outcome">"succeeded", "warnings" or "failed".</param>
+    /// <param name="VerifiedData">It read every chunk (<c>--verify-data</c>).</param>
+    public sealed record ServerCheckResponse(DateTimeOffset At, string Outcome, bool VerifiedData, string? Message);
+
+    /// <summary>Maintenance running on the server now: backups wait until it is done.</summary>
+    /// <param name="Kind">"check", "verifyData", "prune", "delete" or "compact".</param>
+    public sealed record MaintenanceRunningResponse(string Kind, DateTimeOffset StartedAt, double? Progress);
 
     public sealed record OwnerQuotaResponse(long UsedBytes, long QuotaBytes);
 

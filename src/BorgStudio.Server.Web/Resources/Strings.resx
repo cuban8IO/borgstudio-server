@@ -1947,4 +1947,217 @@
   <data name="ArchivesSearchContents" xml:space="preserve">
     <value>Search files in all archives</value>
   </data>
+  <data name="ReasonCheckFailed" xml:space="preserve">
+    <value>The last check found problems</value>
+  </data>
+  <data name="ErrorMaintenanceInterval" xml:space="preserve">
+    <value>Intervals are 1 to 365 days.</value>
+  </data>
+  <data name="ErrorMaintenanceWindow" xml:space="preserve">
+    <value>Hours are 0 to 23.</value>
+  </data>
+  <data name="ErrorMaintenanceRule" xml:space="preserve">
+    <value>The rule for {0} keeps nothing (or too much): give at least one number between 1 and 10,000.</value>
+  </data>
+  <data name="ErrorMaintenanceRuleDuplicate" xml:space="preserve">
+    <value>Two rules are about the same archives: give each prefix once.</value>
+  </data>
+  <data name="ErrorMaintenanceNoRules" xml:space="preserve">
+    <value>The repository has no prune rules yet: set them under “Schedule and rules”.</value>
+  </data>
+  <data name="ErrorMaintenanceNoArchives" xml:space="preserve">
+    <value>No archive chosen (or they are gone already).</value>
+  </data>
+  <data name="MaintenanceTitle" xml:space="preserve">
+    <value>Maintenance on the server</value>
+  </data>
+  <data name="MaintenanceLastCheck" xml:space="preserve">
+    <value>Last check {0}: {1}</value>
+  </data>
+  <data name="MaintenanceConfigure" xml:space="preserve">
+    <value>Schedule and rules</value>
+  </data>
+  <data name="MaintenanceNeedsPassphrase" xml:space="preserve">
+    <value>The server can only check and clean up the repository while it has the repository's passphrase (“Server reads along”).</value>
+  </data>
+  <data name="MaintenanceRunningSince" xml:space="preserve">
+    <value>running since {0}</value>
+  </data>
+  <data name="MaintenanceWaiting" xml:space="preserve">
+    <value>waits until no one uses the repository</value>
+  </data>
+  <data name="MaintenanceQueued" xml:space="preserve">
+    <value>starts shortly</value>
+  </data>
+  <data name="MaintenanceBackupsWait" xml:space="preserve">
+    <value>Backups that start now wait until it is done; BorgStudio shows that they wait.</value>
+  </data>
+  <data name="MaintenanceCheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="MaintenanceVerifyNow" xml:space="preserve">
+    <value>Check with all data</value>
+  </data>
+  <data name="MaintenancePruneNow" xml:space="preserve">
+    <value>Prune now</value>
+  </data>
+  <data name="MaintenanceCompactNow" xml:space="preserve">
+    <value>Compact now</value>
+  </data>
+  <data name="MaintenanceWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="MaintenanceWhat" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="MaintenanceResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="MaintenanceBy" xml:space="preserve">
+    <value>Started by</value>
+  </data>
+  <data name="MaintenanceBySchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="MaintenanceSaved" xml:space="preserve">
+    <value>Schedule and rules saved.</value>
+  </data>
+  <data name="MaintenanceCheckEvery" xml:space="preserve">
+    <value>Check every {0} days</value>
+  </data>
+  <data name="MaintenanceNoCheck" xml:space="preserve">
+    <value>No scheduled check</value>
+  </data>
+  <data name="MaintenanceVerifyEvery" xml:space="preserve">
+    <value>all data every {0} days</value>
+  </data>
+  <data name="MaintenancePruneRules" xml:space="preserve">
+    <value>prune daily with {0} rule(s)</value>
+  </data>
+  <data name="MaintenanceNoPrune" xml:space="preserve">
+    <value>no prune rules</value>
+  </data>
+  <data name="MaintenanceWindow" xml:space="preserve">
+    <value>only from {0}:00 to {1}:00</value>
+  </data>
+  <data name="MaintenanceKindCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="MaintenanceKindVerify" xml:space="preserve">
+    <value>Check with all data</value>
+  </data>
+  <data name="MaintenanceKindPrune" xml:space="preserve">
+    <value>Prune</value>
+  </data>
+  <data name="MaintenanceKindDelete" xml:space="preserve">
+    <value>Delete archives</value>
+  </data>
+  <data name="MaintenanceKindCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="MaintenanceCheckSection" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="MaintenanceCheckSwitch" xml:space="preserve">
+    <value>Check regularly (borg check)</value>
+  </data>
+  <data name="MaintenanceVerifySwitch" xml:space="preserve">
+    <value>Check all data regularly (--verify-data)</value>
+  </data>
+  <data name="MaintenanceEveryDays" xml:space="preserve">
+    <value>every … days</value>
+  </data>
+  <data name="MaintenanceVerifyHint" xml:space="preserve">
+    <value>Checking all data reads and decrypts every part of every archive: it takes long and backups wait meanwhile.</value>
+  </data>
+  <data name="MaintenanceWindowSwitch" xml:space="preserve">
+    <value>Only start scheduled work in a time window</value>
+  </data>
+  <data name="MaintenanceFromHour" xml:space="preserve">
+    <value>from (hour)</value>
+  </data>
+  <data name="MaintenanceToHour" xml:space="preserve">
+    <value>to (hour)</value>
+  </data>
+  <data name="MaintenanceWindowHint" xml:space="preserve">
+    <value>Server time. Work that is running goes on past the end; backups starting meanwhile wait.</value>
+  </data>
+  <data name="MaintenancePruneSection" xml:space="preserve">
+    <value>Prune rules</value>
+  </data>
+  <data name="MaintenancePruneHint" xml:space="preserve">
+    <value>Each rule is about the archives whose names start with its prefix (empty: all). The server prunes daily with them and keeps checkpoints. The apps' own rules go on as before.</value>
+  </data>
+  <data name="MaintenancePrefix" xml:space="preserve">
+    <value>Name starts with</value>
+  </data>
+  <data name="MaintenancePrefixHint" xml:space="preserve">
+    <value>e.g. laptop-</value>
+  </data>
+  <data name="MaintenanceKeepLast" xml:space="preserve">
+    <value>last</value>
+  </data>
+  <data name="MaintenanceKeepDaily" xml:space="preserve">
+    <value>daily</value>
+  </data>
+  <data name="MaintenanceKeepWeekly" xml:space="preserve">
+    <value>weekly</value>
+  </data>
+  <data name="MaintenanceKeepMonthly" xml:space="preserve">
+    <value>monthly</value>
+  </data>
+  <data name="MaintenanceKeepYearly" xml:space="preserve">
+    <value>yearly</value>
+  </data>
+  <data name="MaintenanceKeepWithin" xml:space="preserve">
+    <value>all of last … days</value>
+  </data>
+  <data name="MaintenanceRemoveRule" xml:space="preserve">
+    <value>Remove rule</value>
+  </data>
+  <data name="MaintenanceAddRule" xml:space="preserve">
+    <value>Add rule</value>
+  </data>
+  <data name="MaintenancePreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="MaintenancePreviewSummary" xml:space="preserve">
+    <value>{0} kept, {1} deleted</value>
+  </data>
+  <data name="MaintenanceKept" xml:space="preserve">
+    <value>kept ({0})</value>
+  </data>
+  <data name="MaintenancePruned" xml:space="preserve">
+    <value>deleted</value>
+  </data>
+  <data name="MaintenanceCompactAfter" xml:space="preserve">
+    <value>Free the space after archives were deleted (compact; also after an app's prune)</value>
+  </data>
+  <data name="MaintenanceWaitingFor" xml:space="preserve">
+    <value>waits for the connection of {0}</value>
+  </data>
+  <data name="MaintenanceRestarted" xml:space="preserve">
+    <value>The server was restarted while it ran.</value>
+  </data>
+  <data name="MaintenanceArchivesDeleted" xml:space="preserve">
+    <value>{0} archive(s) deleted</value>
+  </data>
+  <data name="MaintenanceSpaceFreed" xml:space="preserve">
+    <value>{0} freed</value>
+  </data>
+  <data name="MaintenanceCheckOk" xml:space="preserve">
+    <value>No problems found.</value>
+  </data>
+  <data name="ArchivesDeleteChosen" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <data name="ArchivesDeleteTitle" xml:space="preserve">
+    <value>Delete archives</value>
+  </data>
+  <data name="ArchivesDeleteConfirm" xml:space="preserve">
+    <value>Delete {0} archive(s) for good? {1}</value>
+  </data>
+  <data name="ArchivesDeleteQueued" xml:space="preserve">
+    <value>The server deletes them shortly (see maintenance).</value>
+  </data>
 </root>
