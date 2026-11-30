@@ -3,6 +3,21 @@
 All notable changes to BorgStudio Server. The release workflow adds every release from the titles of its
 pull requests; the server shows this file on its *Changelog* page.
 
+## [0.6.0] - 2026-11-30
+
+### New features
+- Share mounted archives over NFS, in Docker and from Proxmox (#33)
+- Mount archives and share them over SMB (#32)
+- Check, prune and compact repositories on the server (#31)
+- Browse, search and download the archives the server reads (#30)
+- Let the server read repositories with a stored passphrase (#29)
+- Show the archives the apps report (#28)
+- Let apps hide other users and unpair themselves (#27)
+
+### Fixes
+- Find the newest release without GitHub's API (#26)
+- Fetch host keys with ssh when ssh-keyscan fails (#25)
+
 ## [0.5.0] - 2026-11-25
 
 ### New features
