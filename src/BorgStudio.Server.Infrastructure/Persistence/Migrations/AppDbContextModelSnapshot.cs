@@ -476,6 +476,10 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("NfsClients")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("RepositoryId")
                         .HasColumnType("TEXT");
 

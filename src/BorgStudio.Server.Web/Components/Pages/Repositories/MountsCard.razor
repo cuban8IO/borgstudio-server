@@ -29,7 +29,14 @@
                     </div>
                     @if (mount.ShareName is { } share)
                     {
-                        <MudText Typo="Typo.body2" Class="mt-1"><code class="text-break">@SharePath(share)</code></MudText>
+                        <MudText Typo="Typo.body2" Class="mt-1">SMB: <code class="text-break">@SharePath(share)</code></MudText>
+                    }
+                    @if (mount.NfsPath is { } nfs)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1">
+                            NFS: <code class="text-break">@($"{new Uri(Navigation.BaseUri).Host}:{nfs}")</code>
+                            <span class="mud-text-secondary">(@string.Format(Strings.MountsNfsFor, mount.NfsClients))</span>
+                        </MudText>
                     }
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
                         @string.Format(Strings.MountsBy, mount.MountedBy, Formats.When(mount.MountedAt), Formats.When(mount.ExpiresAt))
@@ -43,6 +50,11 @@
                 @if (view.SmbAvailable)
                 {
                     <MudCheckBox @bind-Value="share" Label="@Strings.MountsShareSmb" Color="Color.Primary" Dense="true" />
+                }
+                @if (view.NfsAvailable)
+                {
+                    <MudTextField @bind-Value="nfsClients" Label="@Strings.MountsNfsClients" Placeholder="192.168.1.0/24" Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" Style="max-width: 18rem" HelperText="@Strings.MountsNfsHint" />
                 }
             </div>
             @if (busy)
@@ -73,6 +85,7 @@
 
     private RepositoryMounts? view;
     private bool share = true;
+    private string? nfsClients;
     private bool busy;
 
     protected override async Task OnParametersSetAsync() => await ReloadAsync();
@@ -90,7 +103,8 @@
         busy = true;
         try
         {
-            Report(await Dispatcher.SendAsync(new MountArchiveCommand(ActingUserId, RepositoryId, null, share && view!.SmbAvailable)), Strings.MountsMounted);
+            Report(await Dispatcher.SendAsync(new MountArchiveCommand(ActingUserId, RepositoryId, null, share && view!.SmbAvailable,
+                view.NfsAvailable ? nfsClients : null)), Strings.MountsMounted);
         }
         finally
         {

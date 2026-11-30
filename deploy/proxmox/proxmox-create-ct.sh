@@ -4,12 +4,17 @@
 #
 #   bash -c "$(curl -fsSL https://github.com/cuban8IO/borgstudio-server/releases/latest/download/proxmox-create-ct.sh)"
 #
-# Dialogs offer default settings or let you choose ID, name, resources, storage and network; then the
-# script downloads the newest Debian standard template if needed, creates an unprivileged container
-# that starts with the host, and runs lxc-install.sh inside it.
+# Dialogs offer default settings or let you choose ID, name, resources, storage, network, the kind of
+# container and whether archives can be mounted and shared; then the script downloads the newest
+# Debian standard template if needed, creates the container (unprivileged by default) that starts with
+# the host, and runs lxc-install.sh inside it.
+#
+# Mounting and SMB shares (default: on) need the container's FUSE feature. NFS shares need a
+# privileged container – less isolated from the host – where AppArmor is turned off for it.
 #
 # Without dialogs:  BORGSTUDIO_DEFAULTS=1 (plus any of the variables below to change a value)
 #   CT_ID CT_HOSTNAME CT_CORES CT_MEMORY CT_DISK CT_STORAGE CT_TEMPLATE_STORAGE CT_BRIDGE CT_IP CT_GATEWAY
+#   CT_PRIVILEGED (0/1, default 0)  CT_SHARES (mounting + SMB/NFS: 0/1, default 1)
 set -euo pipefail
 
 REPOSITORY=cuban8IO/borgstudio-server
@@ -133,6 +138,20 @@ number() {
   done
 }
 
+kind_text() {
+  if [[ $CT_PRIVILEGED -eq 1 ]]; then echo "privileged (AppArmor off for NFS)"; else echo "unprivileged"; fi
+}
+
+shares_text() {
+  if [[ $CT_SHARES -ne 1 ]]; then
+    echo "off"
+  elif [[ $CT_PRIVILEGED -eq 1 ]]; then
+    echo "mount + SMB + NFS"
+  else
+    echo "mount + SMB"
+  fi
+}
+
 banner "New container on Proxmox VE ($(hostname))"
 
 [[ $EUID -eq 0 ]] || fail "Run as root on the Proxmox VE host"
@@ -149,6 +168,8 @@ CT_TEMPLATE_STORAGE=${CT_TEMPLATE_STORAGE:-local}
 CT_BRIDGE=${CT_BRIDGE:-vmbr0}
 CT_IP=${CT_IP:-dhcp}
 CT_GATEWAY=${CT_GATEWAY:-}
+CT_PRIVILEGED=${CT_PRIVILEGED:-0}
+CT_SHARES=${CT_SHARES:-1}
 
 mapfile -t storages < <(pvesm status --content rootdir 2> /dev/null | awk 'NR > 1 { print $1 }')
 ((${#storages[@]} > 0)) || fail "No storage for containers found"
@@ -190,16 +211,38 @@ if [[ "${BORGSTUDIO_DEFAULTS:-0}" != "1" ]]; then
     if [[ "$CT_IP" != "dhcp" ]]; then
       input CT_GATEWAY "Network" "Gateway (e.g. 192.168.1.1):"
     fi
+
+    if whiptail --backtitle "$BACKTITLE" --title "Mount and share" --yesno \
+      "\nShould archives be mountable on the server and shareable over SMB (and NFS)?\n\nThis installs FUSE and Samba and turns on the container's FUSE feature." 13 70; then
+      CT_SHARES=1
+    else
+      CT_SHARES=0
+    fi
+
+    unprivileged_state=ON
+    privileged_state=OFF
+    if [[ $CT_PRIVILEGED -eq 1 ]]; then
+      unprivileged_state=OFF
+      privileged_state=ON
+    fi
+    kind=$(whiptail --backtitle "$BACKTITLE" --title "Kind of container" --radiolist \
+      "\nUnprivileged containers are isolated from the host better. NFS shares only work in a privileged one (AppArmor is turned off for it); SMB works in both.\n" 16 76 2 \
+      "Unprivileged" "recommended; SMB, no NFS" "$unprivileged_state" \
+      "Privileged" "also NFS; less isolated from the host" "$privileged_state" \
+      3>&1 1>&2 2>&3) || abort
+    CT_PRIVILEGED=0
+    [[ "$kind" == "Privileged" ]] && CT_PRIVILEGED=1
   fi
 
   network_text=$CT_IP
   [[ "$CT_IP" != "dhcp" && -n "$CT_GATEWAY" ]] && network_text="$CT_IP via $CT_GATEWAY"
   whiptail --backtitle "$BACKTITLE" --title "Create the container?" --yesno \
-    "\nID:        $CT_ID\nName:      $CT_HOSTNAME\nCPU:       $CT_CORES cores\nMemory:    $CT_MEMORY MB\nDisk:      $CT_DISK GB on $CT_STORAGE\nNetwork:   $CT_BRIDGE, $network_text\n\nThe container is unprivileged and starts with the host." 18 66 || abort
+    "\nID:        $CT_ID\nName:      $CT_HOSTNAME\nCPU:       $CT_CORES cores\nMemory:    $CT_MEMORY MB\nDisk:      $CT_DISK GB on $CT_STORAGE\nNetwork:   $CT_BRIDGE, $network_text\nKind:      $(kind_text)\nShares:    $(shares_text)\n\nThe container starts with the host." 20 70 || abort
 fi
 
 pct status "$CT_ID" > /dev/null 2>&1 && fail "Container $CT_ID already exists"
 ok "Container $CT_ID ($CT_HOSTNAME): $CT_CORES cores, $CT_MEMORY MB, $CT_DISK GB on $CT_STORAGE, $CT_BRIDGE/$CT_IP"
+ok "Kind: $(kind_text); shares: $(shares_text)"
 
 step "Updating the list of templates" pveam update
 
@@ -223,6 +266,10 @@ if [[ "$CT_IP" != "dhcp" && -n "$CT_GATEWAY" ]]; then
   network+=",gw=$CT_GATEWAY"
 fi
 
+# FUSE lets the server mount archives (for browsing over SMB/NFS).
+features="nesting=1"
+[[ $CT_SHARES -eq 1 ]] && features+=",fuse=1"
+
 CREATED_CT=$CT_ID
 step "Creating container $CT_ID" pct create "$CT_ID" "$CT_TEMPLATE_STORAGE:vztmpl/$template" \
   --hostname "$CT_HOSTNAME" \
@@ -231,10 +278,18 @@ step "Creating container $CT_ID" pct create "$CT_ID" "$CT_TEMPLATE_STORAGE:vztmp
   --swap 512 \
   --rootfs "$CT_STORAGE:$CT_DISK" \
   --net0 "$network" \
-  --unprivileged 1 \
-  --features nesting=1 \
+  --unprivileged "$((1 - CT_PRIVILEGED))" \
+  --features "$features" \
   --onboot 1 \
   --description "BorgStudio Server – https://github.com/$REPOSITORY"
+
+# The kernel's NFS server needs mounts that the container's AppArmor profile forbids.
+allow_nfs() {
+  printf 'lxc.apparmor.profile: unconfined\n' >> "/etc/pve/lxc/$CT_ID.conf"
+}
+if [[ $CT_PRIVILEGED -eq 1 && $CT_SHARES -eq 1 ]]; then
+  step "Allowing the NFS server in container $CT_ID (AppArmor off)" allow_nfs
+fi
 step "Starting container $CT_ID" pct start "$CT_ID"
 
 wait_for_network() {
@@ -249,15 +304,17 @@ step "Waiting for the network" wait_for_network
 
 step "Preparing the container" pct exec "$CT_ID" -- bash -c \
   "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates"
-step "Installing BorgStudio Server (this takes a minute)" pct exec "$CT_ID" -- bash -c "curl -fsSL '$INSTALLER_URL' | bash"
+step "Installing BorgStudio Server (this takes a minute)" pct exec "$CT_ID" -- bash -c \
+  "curl -fsSL '$INSTALLER_URL' | BORGSTUDIO_WITH_SHARES=$CT_SHARES bash"
 
 address=$(pct exec "$CT_ID" -- hostname -I 2> /dev/null | awk '{print $1}' || true)
 version=$(pct exec "$CT_ID" -- cat /opt/borgstudio-server/VERSION 2> /dev/null || echo "?")
 setup_code=$(pct exec "$CT_ID" -- cat /opt/borgstudio-server/data/setup-code.txt 2> /dev/null || true)
 
 facts=(
-  "Container" "$CT_ID ($CT_HOSTNAME)"
+  "Container" "$CT_ID ($CT_HOSTNAME), $(kind_text)"
   "Address" "https://${address:-$CT_HOSTNAME}:8443/"
+  "Shares" "$(shares_text)"
 )
 [[ -n "$setup_code" ]] && facts+=("Setup code" "$setup_code")
 facts+=(

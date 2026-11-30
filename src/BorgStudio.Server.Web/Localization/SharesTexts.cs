@@ -16,4 +16,8 @@ internal sealed class SharesTexts : ISharesTexts
     public string PasswordInvalid => Strings.ErrorSmbPasswordInvalid;
 
     public string IdleInvalid => Strings.ErrorMountIdleInvalid;
+
+    public string NfsNotAvailable => Strings.ErrorNfsNotAvailable;
+
+    public string NfsClientsInvalid => Strings.ErrorNfsClientsInvalid;
 }

@@ -18,6 +18,7 @@
 #               --status                 show the channel, the installed and the newest version
 #               --force                  install even if that version (or a newer one) is installed
 # Environment:  BORGSTUDIO_VERSION=0.1.0 install that release instead of the latest one
+#               BORGSTUDIO_WITH_SHARES=1 also set up mounting archives and SMB/NFS shares (kept by updates)
 set -euo pipefail
 
 REPOSITORY=cuban8IO/borgstudio-server

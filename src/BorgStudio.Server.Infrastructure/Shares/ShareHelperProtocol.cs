@@ -15,10 +15,11 @@ internal sealed record ShareHelperRequest(
     string? Passphrase = null,
     string? KeyFile = null,
     Guid? DatastoreId = null,
-    string? RemoteBorg = null);
+    string? RemoteBorg = null,
+    string[]? Clients = null);
 
 /// <param name="Error">Why it did not work; <c>null</c> when it did.</param>
-internal sealed record ShareHelperResponse(string? Error = null, bool Mount = false, bool Smb = false, string[]? Active = null);
+internal sealed record ShareHelperResponse(string? Error = null, bool Mount = false, bool Smb = false, string[]? Active = null, bool Nfs = false);
 
 internal static class ShareHelperProtocol
 {
@@ -31,6 +32,8 @@ internal static class ShareHelperProtocol
     public const string SmbPassword = "smb-password";
     public const string SmbRemove = "smb-remove";
     public const string Active = "active";
+    public const string Export = "nfs-export";
+    public const string Unexport = "nfs-unexport";
 
     /// <summary>Where the helper listens; only the service account may connect.</summary>
     public const string DefaultSocket = "/run/borgstudio-server-shares/shares.sock";

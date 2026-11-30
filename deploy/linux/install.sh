@@ -7,8 +7,9 @@
 # An update replaces the program files and keeps data/ and borgstudio-server.json.
 #
 # --with-shares (or BORGSTUDIO_WITH_SHARES=1) also sets up mounting archives and sharing them over
-# SMB: FUSE and Samba, and the share helper – a second, small service running as root that does
-# only that, so the server itself keeps running without privileges. An update keeps it.
+# SMB and NFS: FUSE, Samba, the kernel's NFS server where it can run (not in unprivileged containers),
+# and the share helper – a second, small service running as root that does only that, so the server
+# itself keeps running without privileges. An update keeps it.
 set -euo pipefail
 
 INSTALL_DIR=/opt/borgstudio-server
@@ -93,6 +94,17 @@ step() {
     fail "$message"
   fi
 }
+# step_quiet <message> <command…>: like step, but a failure is only reported (returns 1) instead of ending the script.
+step_quiet() {
+  local message=$1
+  shift
+  if "$@" >> "$LOG" 2>&1 < /dev/null; then
+    ok "$message"
+  else
+    return 1
+  fi
+}
+
 # summary <title> <label> <value> [<label> <value> …]: a box with the most important facts.
 summary() {
   local title=$1 width i length rule
@@ -370,6 +382,33 @@ setup_samba() {
   systemctl reload smbd 2> /dev/null || systemctl reload smb 2> /dev/null || true
 }
 
+# The kernel's NFS server runs on the machine itself, in VMs and in privileged containers – not in
+# unprivileged ones (they map root to another user) and not in Docker.
+nfs_possible() {
+  local virt
+  virt=$(systemd-detect-virt --container 2> /dev/null || true)
+  case "$virt" in
+    "" | none) return 0 ;;
+    lxc) awk '$1 == 0 && $2 == 0 { found = 1 } END { exit !found }' /proc/self/uid_map ;;
+    *) return 1 ;;
+  esac
+}
+
+install_nfs() {
+  if command -v apt-get > /dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends nfs-kernel-server
+  elif command -v dnf > /dev/null; then
+    dnf install -y -q nfs-utils
+  elif command -v zypper > /dev/null; then
+    zypper --non-interactive install nfs-kernel-server
+  else
+    echo "No supported package manager; install the NFS server yourself." >&2
+    return 1
+  fi
+  mkdir -p /etc/exports.d
+  systemctl enable --now nfs-server 2> /dev/null || systemctl enable --now nfs-kernel-server
+}
+
 write_shares_service() {
   cat > "/etc/systemd/system/$SHARES_SERVICE.service" << EOF
 [Unit]
@@ -408,6 +447,14 @@ if [[ $WITH_SHARES -eq 1 ]]; then
     step "Installing FUSE and Samba (for mounting and sharing)" install_share_packages
   fi
   step "Setting up Samba for BorgStudio's shares" setup_samba
+  if ! nfs_possible; then
+    info "No NFS here: the kernel's NFS server does not run in unprivileged containers or Docker (SMB works)"
+  elif [[ -e /proc/fs/nfsd/threads ]] && command -v exportfs > /dev/null; then
+    mkdir -p /etc/exports.d
+    ok "The NFS server is running"
+  elif ! step_quiet "Installing the NFS server" install_nfs; then
+    warn "The NFS server could not be started (in a privileged Proxmox container AppArmor may block it); SMB works"
+  fi
   step "Setting up the share helper $SHARES_SERVICE" write_shares_service
 fi
 

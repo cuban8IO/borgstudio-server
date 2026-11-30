@@ -83,6 +83,25 @@ public sealed class ShareHelperTests : IDisposable
     }
 
     [Fact]
+    public void NfsExports_AreReadOnly_ForTheGivenClientsOnly()
+    {
+        Assert.True(ShareHelperDaemon.IsNfsClient("192.168.1.0/24"));
+        Assert.True(ShareHelperDaemon.IsNfsClient("fd00::/8"));
+        Assert.True(ShareHelperDaemon.IsNfsClient("*.home.arpa"));
+        Assert.True(ShareHelperDaemon.IsNfsClient("nas"));
+        Assert.False(ShareHelperDaemon.IsNfsClient("*"));
+        Assert.False(ShareHelperDaemon.IsNfsClient("10.0.0.1(rw)"));
+        Assert.False(ShareHelperDaemon.IsNfsClient("-o"));
+        Assert.False(ShareHelperDaemon.IsNfsClient("a b"));
+
+        var line = ShareHelperDaemon.ExportLine("/opt/borgstudio-server/data/mounts/0123", ["192.168.1.0/24", "nas"], 999, 998, 42);
+        Assert.Equal("\"/opt/borgstudio-server/data/mounts/0123\" 192.168.1.0/24(ro,no_subtree_check,all_squash,insecure,anonuid=999,anongid=998,fsid=42) "
+            + "nas(ro,no_subtree_check,all_squash,insecure,anonuid=999,anongid=998,fsid=42)\n", line);
+        Assert.Equal(ShareHelperDaemon.FsId("0123abcd"), ShareHelperDaemon.FsId("0123abcd"));
+        Assert.InRange(ShareHelperDaemon.FsId("0123abcd"), 1, int.MaxValue);
+    }
+
+    [Fact]
     public async Task Requests_WithBadInput_AreRefused_BeforeAnythingRuns()
     {
         var daemon = Daemon();

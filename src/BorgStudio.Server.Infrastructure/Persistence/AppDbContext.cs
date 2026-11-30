@@ -243,6 +243,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             mount.Property(m => m.BorgId).HasMaxLength(ReportedArchive.BorgIdLength);
             mount.Property(m => m.ArchiveName).HasMaxLength(ReportedArchive.NameMaxLength);
             mount.Property(m => m.ShareName).HasMaxLength(ArchiveMount.ShareNameMaxLength);
+            mount.Property(m => m.NfsClients).HasMaxLength(ArchiveMount.NfsClientsMaxLength);
             mount.Property(m => m.MountedByUserId).HasMaxLength(450).IsRequired();
             mount.Property(m => m.MountedAt).HasConversion(unixMilliseconds);
             mount.Property(m => m.ExpiresAt).HasConversion(unixMilliseconds);

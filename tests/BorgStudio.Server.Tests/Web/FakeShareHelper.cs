@@ -5,7 +5,10 @@ namespace BorgStudio.Server.Tests.Web;
 /// <summary>The share helper without root: what is mounted and shared, and the SMB passwords.</summary>
 public sealed class FakeShareHelper : IShareHelper
 {
-    public ShareHelperStatus Status { get; set; } = new(true, true, true);
+    public ShareHelperStatus Status { get; set; } = new(true, true, true, true);
+
+    /// <summary>Mount folder name → clients.</summary>
+    public Dictionary<string, IReadOnlyList<string>> Exports { get; } = [];
 
     public Dictionary<string, MountRequest> Mounted { get; } = [];
 
@@ -59,6 +62,18 @@ public sealed class FakeShareHelper : IShareHelper
     public Task<ShareHelperResult> UnshareAsync(string name, CancellationToken cancellationToken)
     {
         Shares.Remove(name);
+        return Task.FromResult(ShareHelperResult.Ok);
+    }
+
+    public Task<ShareHelperResult> ExportAsync(string name, string mountPath, IReadOnlyList<string> clients, CancellationToken cancellationToken)
+    {
+        Exports[name] = clients;
+        return Task.FromResult(ShareHelperResult.Ok);
+    }
+
+    public Task<ShareHelperResult> UnexportAsync(string name, CancellationToken cancellationToken)
+    {
+        Exports.Remove(name);
         return Task.FromResult(ShareHelperResult.Ok);
     }
 

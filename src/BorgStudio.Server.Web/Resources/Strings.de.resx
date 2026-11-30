@@ -2280,4 +2280,25 @@
   <data name="SmbRemoved" xml:space="preserve">
     <value>SMB-Passwort entfernt.</value>
   </data>
+  <data name="ErrorNfsNotAvailable" xml:space="preserve">
+    <value>Der NFS-Server läuft auf diesem Server nicht (in unprivilegierten Containern und Docker nicht möglich).</value>
+  </data>
+  <data name="ErrorNfsClientsInvalid" xml:space="preserve">
+    <value>Gib bis zu 20 Adressen, Netze (z. B. 192.168.1.0/24) oder Rechnernamen an, durch Leerzeichen getrennt.</value>
+  </data>
+  <data name="MountsNfsClients" xml:space="preserve">
+    <value>Per NFS freigeben für</value>
+  </data>
+  <data name="MountsNfsHint" xml:space="preserve">
+    <value>Adressen oder Netze; leer: kein NFS</value>
+  </data>
+  <data name="MountsNfsFor" xml:space="preserve">
+    <value>für {0}</value>
+  </data>
+  <data name="MountsHelperNfsOk" xml:space="preserve">
+    <value>NFS funktioniert</value>
+  </data>
+  <data name="MountsHelperNfsMissing" xml:space="preserve">
+    <value>kein NFS (nur in einer VM, einem privilegierten Container oder direkt auf dem Rechner)</value>
+  </data>
 </root>
