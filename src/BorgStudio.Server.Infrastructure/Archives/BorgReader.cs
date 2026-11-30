@@ -19,7 +19,7 @@ namespace BorgStudio.Server.Infrastructure.Archives;
 /// external datastore through ssh with the datastore's key. borg's cache and security files live
 /// in data/borg-client; a keyfile repository's key is written there only while borg runs.
 /// </summary>
-internal sealed class BorgReader(
+internal sealed partial class BorgReader(
     IOptions<SshOptions> options,
     ServerPaths paths,
     IRemoteStorage remoteStorage,

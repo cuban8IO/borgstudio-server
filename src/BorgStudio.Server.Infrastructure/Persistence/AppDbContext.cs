@@ -1,5 +1,6 @@
 using BorgStudio.Server.Domain.Access;
 using BorgStudio.Server.Domain.Archives;
+using BorgStudio.Server.Domain.Maintenance;
 using BorgStudio.Server.Domain.Settings;
 using BorgStudio.Server.Domain.Statistics;
 using BorgStudio.Server.Domain.Storage;
@@ -44,6 +45,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<ArchiveListState> ArchiveLists => Set<ArchiveListState>();
 
     public DbSet<RepositoryKey> RepositoryKeys => Set<RepositoryKey>();
+
+    public DbSet<MaintenancePolicy> MaintenancePolicies => Set<MaintenancePolicy>();
+
+    public DbSet<MaintenanceRun> MaintenanceRuns => Set<MaintenanceRun>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -224,6 +229,33 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             state.Property(s => s.By).HasMaxLength(100);
             state.Property(s => s.ReportedAt).HasConversion(unixMilliseconds);
             state.HasOne<BackupRepository>().WithMany().HasForeignKey(s => s.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MaintenancePolicy>(policy =>
+        {
+            policy.ToTable("MaintenancePolicies");
+            policy.HasKey(p => p.RepositoryId);
+            policy.OwnsMany(p => p.PruneRules, rule => rule.ToJson());
+            policy.HasOne<BackupRepository>().WithMany().HasForeignKey(p => p.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MaintenanceRun>(run =>
+        {
+            run.ToTable("MaintenanceRuns");
+            run.HasKey(r => r.Id);
+            run.Property(r => r.Kind).HasConversion<int>();
+            run.Property(r => r.State).HasConversion<int>();
+            run.Property(r => r.Outcome).HasConversion<int?>();
+            run.Property(r => r.RequestedByUserId).HasMaxLength(450);
+            run.Property(r => r.Message).HasMaxLength(MaintenanceRun.MessageMaxLength);
+            run.Property(r => r.RequestedAt).HasConversion(unixMilliseconds);
+            run.Property(r => r.StartedAt).HasConversion(unixMilliseconds);
+            run.Property(r => r.EndedAt).HasConversion(unixMilliseconds);
+            run.Ignore(r => r.ArchiveIds);
+            run.Ignore(r => r.IsActive);
+            run.HasIndex(r => new { r.RepositoryId, r.RequestedAt });
+            run.HasIndex(r => r.State);
+            run.HasOne<BackupRepository>().WithMany().HasForeignKey(r => r.RepositoryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<RepositoryKey>(key =>

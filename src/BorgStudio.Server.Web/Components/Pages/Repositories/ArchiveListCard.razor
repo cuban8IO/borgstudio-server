@@ -1,8 +1,10 @@
 @using System.Globalization
 @using BorgStudio.Server.Application.Archives
 @using BorgStudio.Server.Web.Localization
+@using BorgStudio.Server.Application.Maintenance
 @inject IDispatcher Dispatcher
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
 
 @* The repository's archives: as the BorgStudio apps last listed them (the server cannot read an
    encrypted repository by itself, so the list is as fresh as the last report), or as the server
@@ -43,8 +45,8 @@
         }
         else
         {
-            <MudTable Items="archives.Archives" Filter="Matches" Hover="true" Outlined="true" Elevation="0" Breakpoint="Breakpoint.Sm" Dense="true"
-                      RowsPerPage="25">
+            <MudTable T="ArchiveItem" Items="archives.Archives" Filter="Matches" Hover="true" Outlined="true" Elevation="0" Breakpoint="Breakpoint.Sm" Dense="true"
+                      RowsPerPage="25" MultiSelection="canBrowse" @bind-SelectedItems="chosen">
                 <ToolBarContent>
                     <MudText Typo="Typo.subtitle2">@string.Format(Strings.ArchivesCount, archives.Archives.Count)</MudText>
                     @if (canBrowse)
@@ -56,6 +58,11 @@
                         </form>
                     }
                     <MudSpacer />
+                    @if (chosen.Count > 0)
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Filled.Delete" Class="mr-3"
+                                   OnClick="DeleteChosenAsync">@string.Format(Strings.ArchivesDeleteChosen, chosen.Count)</MudButton>
+                    }
                     <MudTextField @bind-Value="search" Placeholder="@Strings.ArchivesSearch" Adornment="Adornment.Start"
                                   AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Small" Immediate="true" Clearable="true"
                                   Class="mt-0" Style="max-width: 20rem" aria-label="@Strings.ArchivesSearch" />
@@ -120,6 +127,11 @@
     private string? search;
     private bool refreshing;
     private bool canBrowse;
+    private HashSet<ArchiveItem> chosen = [];
+
+    /// <summary>Called when archives were chosen for deleting (the maintenance card shows the job).</summary>
+    [Parameter]
+    public EventCallback ArchivesDeleting { get; set; }
 
     private string SearchAction => $"repositories/{RepositoryId}/search";
 
@@ -134,6 +146,29 @@
             ?? new RepositoryArchives(null, null, null, []);
         canBrowse = archives.ReadByServer && await Dispatcher.QueryAsync(new CanReadArchiveContentsQuery(ActingUserId, RepositoryId));
         StateHasChanged();
+    }
+
+    private async Task DeleteChosenAsync()
+    {
+        var names = string.Join(", ", chosen.Select(a => a.Name).Take(10)) + (chosen.Count > 10 ? ", …" : string.Empty);
+        if (await DialogService.ShowMessageBoxAsync(Strings.ArchivesDeleteTitle, string.Format(Strings.ArchivesDeleteConfirm, chosen.Count, names),
+                yesText: Strings.ArchivesDeleteTitle, cancelText: Strings.Cancel) != true)
+        {
+            return;
+        }
+
+        var result = await Dispatcher.SendAsync(new DeleteArchivesCommand(ActingUserId, RepositoryId, [.. chosen.Select(a => a.BorgId)]));
+        foreach (var error in result.Errors)
+        {
+            Snackbar.Add(error, Severity.Error);
+        }
+
+        if (result.Succeeded)
+        {
+            Snackbar.Add(Strings.ArchivesDeleteQueued, Severity.Success);
+            chosen = [];
+            await ArchivesDeleting.InvokeAsync();
+        }
     }
 
     private async Task RefreshAsync()

@@ -1,5 +1,6 @@
 using BorgStudio.Server.Application.Abstractions.Access;
 using BorgStudio.Server.Application.Abstractions.Archives;
+using BorgStudio.Server.Application.Abstractions.Maintenance;
 using BorgStudio.Server.Application.Abstractions.Messaging;
 using BorgStudio.Server.Application.Abstractions.Statistics;
 using BorgStudio.Server.Application.Abstractions.Storage;
@@ -22,6 +23,7 @@ public sealed record OpenBorgSessionCommand(Guid KeyId, int ProcessId) : IComman
 /// <param name="RepositoryPath">The repository's folder on this server, or on <paramref name="Remote"/> relative to its home.</param>
 /// <param name="StorageQuotaBytes">Limit for the repository, from its own quota and its owner's; <c>null</c> = none.</param>
 /// <param name="Remote">The external datastore borg runs on; <c>null</c> for a folder on this server.</param>
+/// <param name="Waiting">The server maintains the repository right now: what to tell the client while it waits (then ask again).</param>
 public sealed record BorgSessionPlan(
     string? Refusal,
     Guid SessionId = default,
@@ -29,9 +31,12 @@ public sealed record BorgSessionPlan(
     string RepositoryPath = "",
     bool AppendOnly = false,
     long? StorageQuotaBytes = null,
-    RemoteTarget? Remote = null)
+    RemoteTarget? Remote = null,
+    string? Waiting = null)
 {
     public static BorgSessionPlan Refuse(string reason) => new(reason);
+
+    public static BorgSessionPlan Wait(string message) => new(null, Waiting: message);
 }
 
 internal sealed class OpenBorgSessionCommandHandler(
@@ -39,6 +44,7 @@ internal sealed class OpenBorgSessionCommandHandler(
     IAccessStore access,
     IProcessInfo processes,
     IRepositoryGate gate,
+    IMaintenanceStore maintenance,
     ILogger<OpenBorgSessionCommandHandler> logger) : ICommandHandler<OpenBorgSessionCommand, BorgSessionPlan>
 {
     /// <summary>How long a client waits while the server reads the repository itself (that is quick).</summary>
@@ -91,9 +97,19 @@ internal sealed class OpenBorgSessionCommandHandler(
             ?? throw new InvalidOperationException("The repository's datastore does not exist.");
         var quota = await QuotaAsync(repository, cancellationToken);
 
+        // The server checks or cleans up the repository: the client waits (the SSH service tells it why and asks again).
+        if (await maintenance.GetRunningAsync(repository.Id, cancellationToken) is { } running)
+        {
+            return BorgSessionPlan.Wait(MaintenanceMessage(running));
+        }
+
         // Registered while holding the gate: the server never starts reading while a connection is about to begin,
         // and a connection waits until the server is done (else borg's lock would refuse one of them).
         await using var entered = await gate.EnterAsync(repository.Id, ServerReadingWait, cancellationToken);
+        if (entered is null && await maintenance.GetRunningAsync(repository.Id, cancellationToken) is { } started)
+        {
+            return BorgSessionPlan.Wait(MaintenanceMessage(started));
+        }
         await RemoveDeadSessionsAsync(access, processes, repository.Id, cancellationToken);
         var by = device?.Name ?? key.Name;
         var session = RepositorySession.Start(repository.Id, key.Id, command.ProcessId, storage.Now, user.Id, by, repository.UsedBytes);
@@ -114,6 +130,11 @@ internal sealed class OpenBorgSessionCommandHandler(
             quota,
             datastore.IsExternal ? RemoteTarget.Of(datastore) : null);
     }
+
+    /// <summary>What the client is told while it waits (its language is not known here). The app recognizes the beginning.</summary>
+    internal static string MaintenanceMessage(Domain.Maintenance.MaintenanceRun run) =>
+        $"maintenance of the repository is running ({run.Kind.ToString().ToLowerInvariant()}, since {run.StartedAt:yyyy-MM-dd HH:mm} UTC"
+        + (run.Progress is { } progress ? $", {progress:P0}" : string.Empty) + "); the backup starts when it is done.";
 
     /// <summary>
     /// The repository's own quota, and what is left of its owner's: the owner's quota minus what their

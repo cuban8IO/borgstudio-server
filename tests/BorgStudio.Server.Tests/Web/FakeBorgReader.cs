@@ -1,10 +1,13 @@
 using BorgStudio.Server.Application.Abstractions.Archives;
+using BorgStudio.Server.Application.Abstractions.Maintenance;
+using BorgStudio.Server.Application.Maintenance;
 using BorgStudio.Server.Domain.Archives;
+using BorgStudio.Server.Domain.Maintenance;
 
 namespace BorgStudio.Server.Tests.Web;
 
 /// <summary>The server's borg without borg: repositories with a passphrase (and optionally a key) and their archives.</summary>
-public sealed class FakeBorgReader : IBorgReader
+public sealed class FakeBorgReader : IBorgReader, IBorgMaintenance
 {
     private readonly Dictionary<Guid, Repository> repositories = [];
 
@@ -132,6 +135,55 @@ public sealed class FakeBorgReader : IBorgReader
         Open(target, secrets) is null
             ? throw new BorgReadException(BorgReadResult.Failed(BorgReadProblem.WrongPassphrase, "passphrase is incorrect."))
             : contents.GetValueOrDefault((target.RepositoryId, archive)) ?? [];
+
+    // --- Maintenance ---
+
+    /// <summary>Problems the next checks find (none: the repository is fine).</summary>
+    public List<string> CheckProblems { get; } = [];
+
+    /// <summary>While set, a check waits for it (to see what happens while maintenance runs).</summary>
+    public TaskCompletionSource? HoldCheck { get; set; }
+
+    /// <summary>What compact frees.</summary>
+    public long Freed { get; set; } = 1_500_000;
+
+    public async Task<BorgCheckResult> CheckAsync(
+        BorgTarget target, BorgSecrets secrets, bool verifyData, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        Calls.Add((target.RepositoryId, verifyData ? "check --verify-data" : "check"));
+        Items(target, secrets, string.Empty);
+        progress?.Report(0.5);
+        if (HoldCheck is { } hold)
+        {
+            await hold.Task.WaitAsync(cancellationToken);
+        }
+
+        return new BorgCheckResult(CheckProblems.Count == 0, [.. CheckProblems]);
+    }
+
+    public Task<IReadOnlyList<string>> PruneAsync(BorgTarget target, BorgSecrets secrets, PruneRule rule, CancellationToken cancellationToken)
+    {
+        Calls.Add((target.RepositoryId, $"prune {rule.Glob}"));
+        var repository = Open(target, secrets) ?? throw new BorgReadException(BorgReadResult.Failed(BorgReadProblem.WrongPassphrase, "wrong"));
+        var plan = PrunePlanner.Plan(repository.Archives.Select(a => (a.BorgId, a.Name, a.Start)), [rule]);
+        var pruned = plan.Where(d => d.Concerned && !d.Keep).Select(d => d.Name).ToList();
+        repositories[target.RepositoryId] = repository with { Archives = [.. repository.Archives.Where(a => !pruned.Contains(a.Name))] };
+        return Task.FromResult<IReadOnlyList<string>>(pruned);
+    }
+
+    public Task DeleteAsync(BorgTarget target, BorgSecrets secrets, IReadOnlyList<string> archives, CancellationToken cancellationToken)
+    {
+        Calls.Add((target.RepositoryId, $"delete {string.Join(' ', archives)}"));
+        var repository = Open(target, secrets) ?? throw new BorgReadException(BorgReadResult.Failed(BorgReadProblem.WrongPassphrase, "wrong"));
+        repositories[target.RepositoryId] = repository with { Archives = [.. repository.Archives.Where(a => !archives.Contains(a.Name))] };
+        return Task.CompletedTask;
+    }
+
+    public Task<long?> CompactAsync(BorgTarget target, BorgSecrets secrets, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        Calls.Add((target.RepositoryId, "compact"));
+        return Task.FromResult<long?>(Freed);
+    }
 
     private sealed record Repository(string Passphrase, string? KeyFile, IReadOnlyList<ArchiveFacts> Archives);
 }

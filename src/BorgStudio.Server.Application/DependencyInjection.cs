@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<Archives.ServerReader>();
         services.AddScoped<Archives.ArchiveAccess>();
         services.AddSingleton<Archives.ArchiveIndexing>();
+        services.AddSingleton<Maintenance.MaintenanceRunner>();
         services.AddRequestHandlers(typeof(DependencyInjection).Assembly);
         return services;
     }

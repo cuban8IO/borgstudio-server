@@ -49,6 +49,7 @@ internal static class SshCommands
             services.AddInfrastructure(configuration);
             services.AddSingleton<IAccountTexts, AccountTexts>();
             services.AddSingleton<IStorageTexts, StorageTexts>();
+            services.AddSingleton<BorgStudio.Server.Application.Maintenance.IMaintenanceTexts, MaintenanceTexts>();
             // Identity's token providers need it; nothing here protects data that outlives the process.
             services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             await using var provider = services.BuildServiceProvider();

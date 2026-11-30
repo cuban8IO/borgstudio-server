@@ -197,6 +197,7 @@ else
         OverviewReason.BackupWarnings => Strings.ReasonBackupWarnings,
         OverviewReason.Idle => Strings.ReasonIdle,
         OverviewReason.ConnectionFailed => Strings.ReasonConnectionFailed,
+        OverviewReason.CheckFailed => Strings.ReasonCheckFailed,
         _ => row.FullAt is { } full ? string.Format(Strings.StatsFullAt, Formats.Month(full)) : Strings.ReasonOk,
     };
 

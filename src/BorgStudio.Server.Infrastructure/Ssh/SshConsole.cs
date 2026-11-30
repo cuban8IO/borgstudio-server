@@ -103,6 +103,16 @@ public static class SshConsole
     public static string AuthorizedKeyLine(string program, string dataDirectory, Guid keyId, string algorithm, string blob) =>
         $"restrict,command=\"{ShellQuote(program)} {BorgServeCommand} --data {ShellQuote(dataDirectory)} {keyId:D}\" {algorithm} {blob}";
 
+    /// <summary>What the SSH service writes to the client while it waits for maintenance (the app recognizes it).</summary>
+    public const string WaitingPrefix = "BorgStudio Server: waiting – ";
+
+    /// <summary>A client waits this long at most for the server's maintenance of the repository.</summary>
+    private static readonly TimeSpan MaintenanceWaitLimit = TimeSpan.FromHours(6);
+
+    private static readonly TimeSpan MaintenancePoll = TimeSpan.FromSeconds(10);
+
+    private static readonly TimeSpan MaintenanceNotice = TimeSpan.FromMinutes(1);
+
     /// <summary>Opens the session, runs borg serve with the client's input and output, and closes the session.</summary>
     public static async Task<int> BorgServeAsync(IServiceProvider services, Guid keyId, string borgPath, ServerPaths paths, TextWriter error)
     {
@@ -114,6 +124,30 @@ public static class SshConsole
 
         var dispatcher = services.GetRequiredService<IDispatcher>();
         var plan = await dispatcher.SendAsync(new OpenBorgSessionCommand(keyId, Environment.ProcessId));
+
+        // The server maintains the repository: the connection stays open and borg starts when it is done.
+        // borg shows what goes to standard error as "Remote: …", so the client learns why it waits.
+        var waitingSince = DateTime.UtcNow;
+        var told = DateTime.MinValue;
+        while (plan.Waiting is { } waiting && DateTime.UtcNow - waitingSince < MaintenanceWaitLimit)
+        {
+            if (DateTime.UtcNow - told > MaintenanceNotice)
+            {
+                await error.WriteLineAsync($"{WaitingPrefix}{waiting}");
+                await error.FlushAsync();
+                told = DateTime.UtcNow;
+            }
+
+            await Task.Delay(MaintenancePoll);
+            plan = await dispatcher.SendAsync(new OpenBorgSessionCommand(keyId, Environment.ProcessId));
+        }
+
+        if (plan.Waiting is not null)
+        {
+            await error.WriteLineAsync("BorgStudio Server: the repository's maintenance takes too long; try again later.");
+            return 1;
+        }
+
         if (plan.Refusal is { } refusal)
         {
             await error.WriteLineAsync($"BorgStudio Server: {refusal}");

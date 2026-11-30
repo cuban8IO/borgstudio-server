@@ -1,0 +1,274 @@
+@implements IDisposable
+@using BorgStudio.Server.Application.Maintenance
+@using BorgStudio.Server.Domain.Maintenance
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@* What the server does to the repository by itself: check, prune, compact – the job running now (and
+   how far it is), the buttons to start one, the schedule and rules, and the history. *@
+@if (view is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <div class="d-flex align-center flex-wrap gap-2 mb-2">
+            <MudText Typo="Typo.h6" HtmlTag="h2">@Strings.MaintenanceTitle</MudText>
+            @if (view.LastCheck is { } check)
+            {
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(check.Outcome == MaintenanceOutcome.Succeeded ? Color.Success : Color.Error)">
+                    @string.Format(Strings.MaintenanceLastCheck, Formats.When(check.EndedAt), OutcomeText(check.Outcome))
+                </MudChip>
+            }
+            <MudSpacer />
+            @if (view.CanConfigure && view.ServerReads)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Schedule" OnClick="ConfigureAsync">
+                    @Strings.MaintenanceConfigure
+                </MudButton>
+            }
+        </div>
+
+        @if (!view.ServerReads)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@Strings.MaintenanceNeedsPassphrase</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@ScheduleText(view)</MudText>
+
+            @if (view.Active is { } active)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                    <div>
+                        <b>@KindText(active.Kind)</b> –
+                        @(active.State switch
+                        {
+                            MaintenanceState.Running => string.Format(Strings.MaintenanceRunningSince, Formats.When(active.StartedAt)),
+                            MaintenanceState.Waiting => active.Message is { } by ? string.Format(Strings.MaintenanceWaitingFor, by) : Strings.MaintenanceWaiting,
+                            _ => Strings.MaintenanceQueued,
+                        })
+                        @if (view.CanRun)
+                        {
+                            <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" Class="ml-2" OnClick="() => CancelAsync(active)">@Strings.Cancel</MudButton>
+                        }
+                    </div>
+                    @if (active.State == MaintenanceState.Running)
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block">@Strings.MaintenanceBackupsWait</MudText>
+                        <MudProgressLinear Color="Color.Primary" Indeterminate="@(active.Progress is null)" Value="@((active.Progress ?? 0) * 100)" Class="mt-1" />
+                    }
+                </MudAlert>
+            }
+
+            @if (view.CanRun)
+            {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.FactCheck" OnClick="() => StartAsync(MaintenanceKind.Check)">
+                        @Strings.MaintenanceCheckNow
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => StartAsync(MaintenanceKind.VerifyData)">@Strings.MaintenanceVerifyNow</MudButton>
+                    @if (view.PruneRules.Count > 0)
+                    {
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.ContentCut" OnClick="() => StartAsync(MaintenanceKind.Prune)">
+                            @Strings.MaintenancePruneNow
+                        </MudButton>
+                    }
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Compress" OnClick="() => StartAsync(MaintenanceKind.Compact)">
+                        @Strings.MaintenanceCompactNow
+                    </MudButton>
+                </div>
+            }
+
+            @if (view.Runs.Any(r => r.State == MaintenanceState.Done))
+            {
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <thead>
+                        <tr>
+                            <th>@Strings.MaintenanceWhen</th>
+                            <th>@Strings.MaintenanceWhat</th>
+                            <th>@Strings.MaintenanceResult</th>
+                            <th>@Strings.StatsAverageDuration</th>
+                            <th>@Strings.MaintenanceBy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var run in view.Runs.Where(r => r.State == MaintenanceState.Done))
+                        {
+                            <tr>
+                                <td>@Formats.When(run.EndedAt)</td>
+                                <td>@KindText(run.Kind)</td>
+                                <td>
+                                    <MudText Typo="Typo.body2" Color="@(run.Outcome == MaintenanceOutcome.Failed ? Color.Error : Color.Default)">@OutcomeText(run.Outcome)</MudText>
+                                    @if (Details(run) is { Length: > 0 } message)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block text-break" Style="white-space: pre-line">@message</MudText>
+                                    }
+                                </td>
+                                <td>@(run.StartedAt is { } s && run.EndedAt is { } e ? Formats.Duration(e - s) : "–")</td>
+                                <td>@(run.RequestedBy ?? Strings.MaintenanceBySchedule)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    private readonly CancellationTokenSource disposed = new();
+    private RepositoryMaintenance? view;
+    private bool polling;
+
+    protected override async Task OnParametersSetAsync() => await ReloadAsync();
+
+    /// <summary>Shows the maintenance as it is now (e.g. after archives were chosen for deleting).</summary>
+    public async Task ReloadAsync()
+    {
+        view = await Dispatcher.QueryAsync(new GetMaintenanceQuery(ActingUserId, RepositoryId));
+        StateHasChanged();
+        if (view?.Active is not null && !polling)
+        {
+            _ = PollAsync();
+        }
+    }
+
+    /// <summary>While a job is queued, waiting or running, the card looks again every three seconds.</summary>
+    private async Task PollAsync()
+    {
+        polling = true;
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+            while (await timer.WaitForNextTickAsync(disposed.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    view = await Dispatcher.QueryAsync(new GetMaintenanceQuery(ActingUserId, RepositoryId));
+                    StateHasChanged();
+                });
+                if (view?.Active is null)
+                {
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was closed.
+        }
+        finally
+        {
+            polling = false;
+        }
+    }
+
+    private async Task StartAsync(MaintenanceKind kind)
+    {
+        var result = await Dispatcher.SendAsync(new StartMaintenanceCommand(ActingUserId, RepositoryId, kind));
+        foreach (var error in result.Errors)
+        {
+            Snackbar.Add(error, Severity.Error);
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task CancelAsync(MaintenanceItem run)
+    {
+        await Dispatcher.SendAsync(new CancelMaintenanceCommand(ActingUserId, RepositoryId, run.Id));
+        await ReloadAsync();
+    }
+
+    private async Task ConfigureAsync()
+    {
+        var parameters = new DialogParameters<MaintenancePolicyDialog>
+        {
+            { d => d.ActingUserId, ActingUserId },
+            { d => d.RepositoryId, RepositoryId },
+            { d => d.Current, view! },
+        };
+        var dialog = await DialogService.ShowAsync<MaintenancePolicyDialog>(Strings.MaintenanceConfigure, parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Snackbar.Add(Strings.MaintenanceSaved, Severity.Success);
+            await ReloadAsync();
+        }
+    }
+
+    private static string ScheduleText(RepositoryMaintenance view)
+    {
+        var parts = new List<string>();
+        parts.Add(view.CheckEveryDays is { } check ? string.Format(Strings.MaintenanceCheckEvery, check) : Strings.MaintenanceNoCheck);
+        if (view.VerifyDataEveryDays is { } verify)
+        {
+            parts.Add(string.Format(Strings.MaintenanceVerifyEvery, verify));
+        }
+
+        parts.Add(view.PruneRules.Count > 0 ? string.Format(Strings.MaintenancePruneRules, view.PruneRules.Count) : Strings.MaintenanceNoPrune);
+        if (view.WindowStartHour is { } start && view.WindowEndHour is { } end)
+        {
+            parts.Add(string.Format(Strings.MaintenanceWindow, start, end));
+        }
+
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>What the job did or found, in the viewer's language (the server keeps the facts).</summary>
+    private static string? Details(MaintenanceItem run)
+    {
+        if (run.Outcome != MaintenanceOutcome.Succeeded)
+        {
+            return run.Message;
+        }
+
+        if (run.Kind is MaintenanceKind.Check or MaintenanceKind.VerifyData)
+        {
+            return Strings.MaintenanceCheckOk;
+        }
+
+        var parts = new List<string>();
+        if (run.DeletedArchives is { } deleted)
+        {
+            parts.Add(string.Format(Strings.MaintenanceArchivesDeleted, deleted) + (run.Message is { } names ? ": " + names : string.Empty));
+        }
+
+        if (run.FreedBytes is { } freed)
+        {
+            parts.Add(string.Format(Strings.MaintenanceSpaceFreed, ByteSize.Format(freed)));
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    internal static string KindText(MaintenanceKind kind) => kind switch
+    {
+        MaintenanceKind.Check => Strings.MaintenanceKindCheck,
+        MaintenanceKind.VerifyData => Strings.MaintenanceKindVerify,
+        MaintenanceKind.Prune => Strings.MaintenanceKindPrune,
+        MaintenanceKind.Delete => Strings.MaintenanceKindDelete,
+        _ => Strings.MaintenanceKindCompact,
+    };
+
+    private static string OutcomeText(MaintenanceOutcome? outcome) => outcome switch
+    {
+        MaintenanceOutcome.Succeeded => Strings.OutcomeSucceeded,
+        MaintenanceOutcome.Warnings => Strings.OutcomeWarnings,
+        MaintenanceOutcome.Failed => Strings.OutcomeFailed,
+        MaintenanceOutcome.Cancelled => Strings.OutcomeCancelled,
+        _ => "–",
+    };
+
+    public void Dispose()
+    {
+        disposed.Cancel();
+        disposed.Dispose();
+    }
+}
