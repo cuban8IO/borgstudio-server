@@ -13,7 +13,8 @@ namespace BorgStudio.Server.Application.Archives;
 /// <summary>
 /// A BorgStudio app reports a repository's archives as it listed them just now (after a backup,
 /// a prune, or when it showed them). The list replaces the one reported before; details the app
-/// did not know this time (it loads them for the newest archives only) are kept.
+/// did not know this time (it loads them for the newest archives only) are kept. A repository the
+/// server reads itself (stored passphrase) keeps the server's list: the report is taken and ignored.
 /// </summary>
 public sealed record ReportArchiveListCommand(
     [property: Required] string UserId,
@@ -36,32 +37,18 @@ internal sealed class ReportArchiveListCommandHandler(StorageContext storage, IA
             return AccountResult.Failed(storage.Texts.NoAccessToRepository);
         }
 
+        if (await archives.GetKeyAsync(repository.Id, cancellationToken) is not null)
+        {
+            return AccountResult.Success;
+        }
+
         var listed = command.Archives
             .Where(a => ReportedArchive.IsBorgId(a.BorgId) && !string.IsNullOrWhiteSpace(a.Name))
             .Take(MaxArchives)
             .Select(Clean)
             .DistinctBy(a => a.BorgId, StringComparer.OrdinalIgnoreCase)
             .ToList();
-
-        var known = (await archives.GetArchivesAsync(repository.Id, cancellationToken))
-            .ToDictionary(a => a.BorgId, StringComparer.OrdinalIgnoreCase);
-        foreach (var facts in listed)
-        {
-            if (known.Remove(facts.BorgId, out var archive))
-            {
-                archive.Update(facts);
-            }
-            else
-            {
-                archives.Add(ReportedArchive.Create(repository.Id, facts));
-            }
-        }
-
-        // What the app no longer lists was deleted (by a prune, by hand, or by another computer).
-        foreach (var gone in known.Values)
-        {
-            archives.Remove(gone);
-        }
+        await ArchiveLists.ApplyAsync(archives, repository.Id, listed, cancellationToken);
 
         if (await archives.GetStateAsync(repository.Id, cancellationToken) is { } state)
         {
@@ -110,7 +97,9 @@ public sealed record ArchiveItem(
 /// <summary>A repository's archives as last reported; <see cref="ReportedAt"/> is <c>null</c> if no app reported them yet.</summary>
 /// <param name="ReportedBy">The user whose app reported the list.</param>
 /// <param name="By">The paired app (computer) that reported it.</param>
-public sealed record RepositoryArchives(DateTimeOffset? ReportedAt, string? ReportedBy, string? By, IReadOnlyList<ArchiveItem> Archives);
+/// <param name="ReadByServer">The server read the list itself (stored passphrase).</param>
+public sealed record RepositoryArchives(
+    DateTimeOffset? ReportedAt, string? ReportedBy, string? By, IReadOnlyList<ArchiveItem> Archives, bool ReadByServer = false);
 
 /// <summary>The archives of a repository as the apps reported them; <c>null</c> if the user may not see the repository.</summary>
 public sealed record GetRepositoryArchivesQuery([property: Required] string ActingUserId, Guid RepositoryId) : IQuery<RepositoryArchives?>;
@@ -165,6 +154,7 @@ internal sealed class GetRepositoryArchivesQueryHandler(StorageContext storage, 
             state.ReportedAt,
             users.TryGetValue(state.UserId, out var user) ? user.UserName : null,
             state.By,
-            items);
+            items,
+            state.ReadByServer);
     }
 }

@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Security.Claims
 @using BorgStudio.Server.Application.Abstractions.Accounts
+@using BorgStudio.Server.Application.Archives
 @using BorgStudio.Server.Application.Storage
 @using BorgStudio.Server.Domain.Storage
 @using BorgStudio.Server.Web.Localization
@@ -171,7 +172,11 @@ else
         </MudItem>
 
         <MudItem xs="12">
-            <ArchiveListCard ActingUserId="@actingUserId" RepositoryId="Id" />
+            <ServerReadingCard ActingUserId="@actingUserId" RepositoryId="Id" Changed="OnServerReadingChangedAsync" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <ArchiveListCard ActingUserId="@actingUserId" RepositoryId="Id" ServerReads="serverReads" @ref="archiveListCard" />
         </MudItem>
 
         <MudItem xs="12">
@@ -208,6 +213,8 @@ else
 
     private readonly CancellationTokenSource disposed = new();
     private string actingUserId = string.Empty;
+    private ArchiveListCard? archiveListCard;
+    private bool serverReads;
     private bool isAdministrator;
     private RepositoryDetails? details;
     private bool loaded;
@@ -227,6 +234,7 @@ else
     private async Task LoadAsync()
     {
         details = await Dispatcher.QueryAsync(new GetRepositoryQuery(actingUserId, Id));
+        serverReads = (await Dispatcher.QueryAsync(new GetServerReadingQuery(actingUserId, Id)))?.Enabled == true;
         loaded = true;
         breadcrumbs =
         [
@@ -266,6 +274,15 @@ else
         finally
         {
             polling = false;
+        }
+    }
+
+    private async Task OnServerReadingChangedAsync()
+    {
+        serverReads = (await Dispatcher.QueryAsync(new GetServerReadingQuery(actingUserId, Id)))?.Enabled == true;
+        if (archiveListCard is not null)
+        {
+            await archiveListCard.ReloadAsync();
         }
     }
 

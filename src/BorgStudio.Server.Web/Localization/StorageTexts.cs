@@ -74,4 +74,20 @@ internal sealed class StorageTexts : IStorageTexts
     public string ExternalUnreachable => Strings.ErrorExternalUnreachable;
 
     public string ExternalCheckFailed => Strings.ErrorExternalCheckFailed;
+
+    public string ServerReadWrongPassphrase => Strings.ErrorServerReadWrongPassphrase;
+
+    public string ServerReadKeyMissing => Strings.ErrorServerReadKeyMissing;
+
+    public string ServerReadKeyFileInvalid => Strings.ErrorServerReadKeyFileInvalid;
+
+    public string ServerReadNotARepository => Strings.ErrorServerReadNotARepository;
+
+    public string ServerReadBusy => Strings.ErrorServerReadBusy;
+
+    public string ServerReadNotAvailable => Strings.ErrorServerReadNotAvailable;
+
+    public string ServerReadKeyUnreadable => Strings.ErrorServerReadKeyUnreadable;
+
+    public string ServerReadFailed => Strings.ErrorServerReadFailed;
 }

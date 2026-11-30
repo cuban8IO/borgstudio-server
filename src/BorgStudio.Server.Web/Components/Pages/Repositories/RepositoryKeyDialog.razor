@@ -1,0 +1,65 @@
+@using BorgStudio.Server.Application.Archives
+@inject IDispatcher Dispatcher
+
+@* Stores the repository's passphrase (and a keyfile repository's exported key) so that the server
+   reads the repository itself. The server checks it by reading the archives before it keeps it. *@
+<MudDialog>
+    <DialogContent>
+        <FormErrors Errors="errors" />
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@Strings.ServerReadWarning</MudAlert>
+        <MudTextField @bind-Value="passphrase" Label="@Strings.ServerReadPassphrase" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      InputType="InputType.Password" AutoFocus="true" HelperText="@Strings.ServerReadPassphraseHint" />
+        <MudTextField @bind-Value="keyFile" Label="@Strings.ServerReadKeyFile" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Lines="4" Class="mt-2" Placeholder="BORG_KEY …" HelperText="@Strings.ServerReadKeyFileHint" />
+        <MudCheckBox @bind-Value="understood" Label="@Strings.ServerReadUnderstood" Color="Color.Primary" Class="mt-3" />
+        @if (busy)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mt-2">@Strings.ServerReadChecking</MudText>
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-1" />
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()" Disabled="busy">@Strings.Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="StoreAsync" Disabled="busy || !understood">
+            @Strings.ServerReadStore
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    private string? passphrase;
+    private string? keyFile;
+    private bool understood;
+    private IReadOnlyList<string>? errors;
+    private bool busy;
+
+    private async Task StoreAsync()
+    {
+        busy = true;
+        errors = null;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new StoreRepositoryKeyCommand(ActingUserId, RepositoryId, passphrase, keyFile));
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            errors = result.Errors;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

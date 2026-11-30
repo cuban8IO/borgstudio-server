@@ -43,6 +43,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 
     public DbSet<ArchiveListState> ArchiveLists => Set<ArchiveListState>();
 
+    public DbSet<RepositoryKey> RepositoryKeys => Set<RepositoryKey>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -222,6 +224,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             state.Property(s => s.By).HasMaxLength(100);
             state.Property(s => s.ReportedAt).HasConversion(unixMilliseconds);
             state.HasOne<BackupRepository>().WithMany().HasForeignKey(s => s.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RepositoryKey>(key =>
+        {
+            key.ToTable("RepositoryKeys");
+            key.HasKey(k => k.RepositoryId);
+            key.Property(k => k.ProtectedPassphrase).IsRequired();
+            key.Property(k => k.StoredByUserId).HasMaxLength(450).IsRequired();
+            key.Property(k => k.LastError).HasMaxLength(RepositoryKey.ErrorMaxLength);
+            key.Property(k => k.StoredAt).HasConversion(unixMilliseconds);
+            key.Property(k => k.LastReadAt).HasConversion(unixMilliseconds);
+            key.HasOne<BackupRepository>().WithMany().HasForeignKey(k => k.RepositoryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<StorageSample>(sample =>

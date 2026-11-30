@@ -2,11 +2,26 @@
 @using BorgStudio.Server.Application.Archives
 @using BorgStudio.Server.Web.Localization
 @inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
 
-@* The repository's archives as the BorgStudio apps last listed them: the server cannot read an
-   encrypted repository itself, so the list is as fresh as the last report. *@
+@* The repository's archives: as the BorgStudio apps last listed them (the server cannot read an
+   encrypted repository by itself, so the list is as fresh as the last report), or as the server
+   read them itself when it has the passphrase. *@
 <MudPaper Outlined="true" Class="pa-4">
-    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.ArchivesTitle</MudText>
+    <div class="d-flex align-center flex-wrap gap-2 mb-2">
+        <MudText Typo="Typo.h6" HtmlTag="h2">@Strings.ArchivesTitle</MudText>
+        <MudSpacer />
+        @if (ServerReads)
+        {
+            <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="RefreshAsync" Disabled="refreshing">
+                @Strings.ArchivesRefresh
+            </MudButton>
+        }
+    </div>
+    @if (refreshing)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+    }
     @if (archives is null)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
@@ -18,7 +33,9 @@
     else
     {
         <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
-            @string.Format(Strings.ArchivesReported, Formats.When(reportedAt), Reporter(archives))
+            @(archives.ReadByServer
+                ? string.Format(Strings.ArchivesReadByServer, Formats.When(reportedAt))
+                : string.Format(Strings.ArchivesReported, Formats.When(reportedAt), Reporter(archives)))
         </MudText>
         @if (archives.Archives.Count == 0)
         {
@@ -80,12 +97,48 @@
     [Parameter, EditorRequired]
     public Guid RepositoryId { get; set; }
 
+    /// <summary>The server has the passphrase: it reads the list itself, and "Refresh" asks it to now.</summary>
+    [Parameter]
+    public bool ServerReads { get; set; }
+
     private RepositoryArchives? archives;
     private string? search;
+    private bool refreshing;
 
-    protected override async Task OnParametersSetAsync() =>
+    protected override async Task OnParametersSetAsync() => await ReloadAsync();
+
+    /// <summary>Shows the list as stored now (e.g. after the passphrase was stored or removed).</summary>
+    public async Task ReloadAsync()
+    {
         archives = await Dispatcher.QueryAsync(new GetRepositoryArchivesQuery(ActingUserId, RepositoryId))
             ?? new RepositoryArchives(null, null, null, []);
+        StateHasChanged();
+    }
+
+    private async Task RefreshAsync()
+    {
+        refreshing = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new ReadRepositoryArchivesCommand(ActingUserId, RepositoryId));
+            switch (result.Outcome)
+            {
+                case ServerReadOutcome.Read:
+                    await ReloadAsync();
+                    break;
+                case ServerReadOutcome.Busy:
+                    Snackbar.Add(result.Message ?? Strings.ErrorServerReadBusy, Severity.Info);
+                    break;
+                default:
+                    Snackbar.Add(result.Message ?? Strings.ErrorServerReadNotAvailable, Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            refreshing = false;
+        }
+    }
 
     private bool Matches(ArchiveItem archive) =>
         string.IsNullOrWhiteSpace(search)

@@ -9,6 +9,7 @@ using BorgStudio.Server.Application.Abstractions.Storage;
 using BorgStudio.Server.Application.Abstractions.Tls;
 using BorgStudio.Server.Application.Abstractions.Updates;
 using BorgStudio.Server.Domain.Users;
+using BorgStudio.Server.Infrastructure.Archives;
 using BorgStudio.Server.Infrastructure.Identity;
 using BorgStudio.Server.Infrastructure.Persistence;
 using BorgStudio.Server.Infrastructure.Platform;
@@ -55,6 +56,10 @@ public static class DependencyInjection
         services.AddScoped<IAccessStore, AccessStore>();
         services.AddScoped<IStatisticsStore, StatisticsStore>();
         services.AddScoped<IArchiveListStore, ArchiveListStore>();
+        services.AddSingleton<IBorgReader, BorgReader>();
+        services.AddSingleton<IRepositoryGate, RepositoryGate>();
+        services.AddSingleton<IRepositoryKeyProtector, RepositoryKeyProtector>();
+        services.AddHostedService<ServerReadingWorker>();
         services.AddSingleton<SystemMetrics>();
         services.AddHostedService<SystemMetricsWorker>();
         services.AddSingleton<IProcessInfo, ProcessInfo>();
