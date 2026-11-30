@@ -3,6 +3,7 @@
 @using System.Globalization
 @using System.Security.Claims
 @using BorgStudio.Server.Application.Abstractions.Accounts
+@using BorgStudio.Server.Application.Archives
 @using BorgStudio.Server.Application.Storage
 @using BorgStudio.Server.Domain.Storage
 @using BorgStudio.Server.Web.Localization
@@ -121,6 +122,11 @@ else
                     }
                 </div>
                 <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Strings.RepositoryAccessIntro</MudText>
+                @if (repository.CanManage)
+                {
+                    <MudSwitch T="bool" Value="details.ShowParticipantsInApps" ValueChanged="SetShowParticipantsAsync" Color="Color.Primary"
+                               Label="@Strings.RepositoryShowParticipants" Class="mb-2" />
+                }
                 <MudSimpleTable Dense="true" Outlined="false" Elevation="0">
                     <tbody>
                         <tr>
@@ -166,6 +172,23 @@ else
         </MudItem>
 
         <MudItem xs="12">
+            <ServerReadingCard ActingUserId="@actingUserId" RepositoryId="Id" Changed="OnServerReadingChangedAsync" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <ArchiveListCard ActingUserId="@actingUserId" RepositoryId="Id" ServerReads="serverReads" @ref="archiveListCard"
+                             ArchivesDeleting="OnArchivesDeletingAsync" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MountsCard ActingUserId="@actingUserId" RepositoryId="Id" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <MaintenanceCard ActingUserId="@actingUserId" RepositoryId="Id" @ref="maintenanceCard" />
+        </MudItem>
+
+        <MudItem xs="12">
             <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-2">@Strings.StatsTitle</MudText>
         </MudItem>
         <MudItem xs="12">
@@ -199,6 +222,9 @@ else
 
     private readonly CancellationTokenSource disposed = new();
     private string actingUserId = string.Empty;
+    private ArchiveListCard? archiveListCard;
+    private MaintenanceCard? maintenanceCard;
+    private bool serverReads;
     private bool isAdministrator;
     private RepositoryDetails? details;
     private bool loaded;
@@ -218,6 +244,7 @@ else
     private async Task LoadAsync()
     {
         details = await Dispatcher.QueryAsync(new GetRepositoryQuery(actingUserId, Id));
+        serverReads = (await Dispatcher.QueryAsync(new GetServerReadingQuery(actingUserId, Id)))?.Enabled == true;
         loaded = true;
         breadcrumbs =
         [
@@ -260,6 +287,28 @@ else
         }
     }
 
+    private async Task OnArchivesDeletingAsync()
+    {
+        if (maintenanceCard is not null)
+        {
+            await maintenanceCard.ReloadAsync();
+        }
+    }
+
+    private async Task OnServerReadingChangedAsync()
+    {
+        if (maintenanceCard is not null)
+        {
+            await maintenanceCard.ReloadAsync();
+        }
+
+        serverReads = (await Dispatcher.QueryAsync(new GetServerReadingQuery(actingUserId, Id)))?.Enabled == true;
+        if (archiveListCard is not null)
+        {
+            await archiveListCard.ReloadAsync();
+        }
+    }
+
     private async Task EditAsync()
     {
         var parameters = new DialogParameters<RepositoryDialog>
@@ -273,6 +322,12 @@ else
             Snackbar.Add(Strings.RepositorySaved, Severity.Success);
             await LoadAsync();
         }
+    }
+
+    private async Task SetShowParticipantsAsync(bool show)
+    {
+        await Dispatcher.SendAsync(new SetRepositoryAppVisibilityCommand(actingUserId, Id, show));
+        await LoadAsync();
     }
 
     private async Task ShareAsync()

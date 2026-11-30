@@ -1,0 +1,141 @@
+@using BorgStudio.Server.Application.Shares
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+@* Mounting the repository (or one archive) read only on the server and sharing it over SMB: what
+   is mounted now, until when, and where to find it. Only for those who may see the contents. *@
+@if (view is { CanMount: true })
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.MountsTitle</MudText>
+        @if (!view.MountAvailable)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@Strings.MountsNotInstalled</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Strings.MountsIntro</MudText>
+            @foreach (var mount in view.Mounts)
+            {
+                <MudPaper Outlined="true" Class="pa-3 mb-2">
+                    <div class="d-flex flex-wrap align-center gap-2">
+                        <MudIcon Icon="@Icons.Material.Filled.FolderShared" Size="Size.Small" />
+                        <MudText Typo="Typo.subtitle2">@(mount.ArchiveName ?? Strings.MountsWholeRepository)</MudText>
+                        <MudSpacer />
+                        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => KeepAsync(mount)">@Strings.MountsKeep</MudButton>
+                        <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Error" OnClick="() => UnmountAsync(mount)">@Strings.MountsUnmount</MudButton>
+                    </div>
+                    @if (mount.ShareName is { } share)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1">SMB: <code class="text-break">@SharePath(share)</code></MudText>
+                    }
+                    @if (mount.NfsPath is { } nfs)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1">
+                            NFS: <code class="text-break">@($"{new Uri(Navigation.BaseUri).Host}:{nfs}")</code>
+                            <span class="mud-text-secondary">(@string.Format(Strings.MountsNfsFor, mount.NfsClients))</span>
+                        </MudText>
+                    }
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        @string.Format(Strings.MountsBy, mount.MountedBy, Formats.When(mount.MountedAt), Formats.When(mount.ExpiresAt))
+                    </MudText>
+                </MudPaper>
+            }
+
+            <div class="d-flex flex-wrap align-center gap-2 mt-2">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.DriveFolderUpload" OnClick="MountAsync"
+                           Disabled="busy">@Strings.MountsMountRepository</MudButton>
+                @if (view.SmbAvailable)
+                {
+                    <MudCheckBox @bind-Value="share" Label="@Strings.MountsShareSmb" Color="Color.Primary" Dense="true" />
+                }
+                @if (view.NfsAvailable)
+                {
+                    <MudTextField @bind-Value="nfsClients" Label="@Strings.MountsNfsClients" Placeholder="192.168.1.0/24" Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" Style="max-width: 18rem" HelperText="@Strings.MountsNfsHint" />
+                }
+            </div>
+            @if (busy)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+            }
+
+            @if (view.SmbAvailable && !view.HasSmbPassword)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                    @Strings.MountsNeedSmbPassword <MudLink Href="account">@Strings.NavAccount</MudLink>
+                </MudAlert>
+            }
+            else if (view.SmbAvailable)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">@Strings.MountsSmbHint</MudText>
+            }
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    private RepositoryMounts? view;
+    private bool share = true;
+    private string? nfsClients;
+    private bool busy;
+
+    protected override async Task OnParametersSetAsync() => await ReloadAsync();
+
+    public async Task ReloadAsync()
+    {
+        view = await Dispatcher.QueryAsync(new GetMountsQuery(ActingUserId, RepositoryId));
+        StateHasChanged();
+    }
+
+    private string SharePath(string name) => $@"\\{new Uri(Navigation.BaseUri).Host}\{name}";
+
+    private async Task MountAsync()
+    {
+        busy = true;
+        try
+        {
+            Report(await Dispatcher.SendAsync(new MountArchiveCommand(ActingUserId, RepositoryId, null, share && view!.SmbAvailable,
+                view.NfsAvailable ? nfsClients : null)), Strings.MountsMounted);
+        }
+        finally
+        {
+            busy = false;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task KeepAsync(MountItem mount)
+    {
+        await Dispatcher.SendAsync(new KeepMountCommand(ActingUserId, RepositoryId, mount.Id));
+        await ReloadAsync();
+    }
+
+    private async Task UnmountAsync(MountItem mount)
+    {
+        Report(await Dispatcher.SendAsync(new UnmountArchiveCommand(ActingUserId, RepositoryId, mount.Id)), Strings.MountsUnmounted);
+        await ReloadAsync();
+    }
+
+    private void Report(BorgStudio.Server.Application.Abstractions.Accounts.AccountResult result, string success)
+    {
+        foreach (var error in result.Errors)
+        {
+            Snackbar.Add(error, Severity.Error);
+        }
+
+        if (result.Succeeded)
+        {
+            Snackbar.Add(success, Severity.Success);
+        }
+    }
+}

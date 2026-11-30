@@ -30,6 +30,13 @@ public sealed class RemoteStorageTests : IDisposable
         var keys = await storage.ScanHostKeysAsync("localhost", 22, CancellationToken.None);
         var hostKey = keys.First(k => k.Algorithm == "ssh-ed25519");
 
+        // An ssh-keyscan that fails (as Debian 13's does against a Storage Box): ssh fetches the same keys.
+        var withoutKeyscan = new RemoteStorage(Options.Create(new SshOptions { SshKeyscanPath = "false" }), new ServerPaths(Path.Combine(work, "data")));
+        var fromSsh = await withoutKeyscan.ScanHostKeysAsync("localhost", 22, CancellationToken.None);
+        Assert.Contains(fromSsh, k => k.Fingerprint == hostKey.Fingerprint);
+        Assert.Equal(keys.Select(k => k.Algorithm).Order(), fromSsh.Select(k => k.Algorithm).Order());
+        await Assert.ThrowsAsync<RemoteStorageException>(() => withoutKeyscan.ScanHostKeysAsync("localhost", 1, CancellationToken.None));
+
         var datastoreId = Guid.NewGuid();
         var publicKey = await storage.PrepareKeyAsync(datastoreId, CancellationToken.None);
         Assert.StartsWith("ssh-ed25519 ", publicKey);

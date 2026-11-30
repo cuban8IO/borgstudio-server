@@ -1,6 +1,8 @@
 using BorgStudio.Server.Application.Abstractions;
 using BorgStudio.Server.Application.Abstractions.Access;
 using BorgStudio.Server.Application.Abstractions.Accounts;
+using BorgStudio.Server.Application.Abstractions.Archives;
+using BorgStudio.Server.Application.Abstractions.Maintenance;
 using BorgStudio.Server.Application.Abstractions.Settings;
 using BorgStudio.Server.Application.Abstractions.Setup;
 using BorgStudio.Server.Application.Abstractions.Statistics;
@@ -8,6 +10,7 @@ using BorgStudio.Server.Application.Abstractions.Storage;
 using BorgStudio.Server.Application.Abstractions.Tls;
 using BorgStudio.Server.Application.Abstractions.Updates;
 using BorgStudio.Server.Domain.Users;
+using BorgStudio.Server.Infrastructure.Archives;
 using BorgStudio.Server.Infrastructure.Identity;
 using BorgStudio.Server.Infrastructure.Persistence;
 using BorgStudio.Server.Infrastructure.Platform;
@@ -53,6 +56,20 @@ public static class DependencyInjection
 
         services.AddScoped<IAccessStore, AccessStore>();
         services.AddScoped<IStatisticsStore, StatisticsStore>();
+        services.AddScoped<IArchiveListStore, ArchiveListStore>();
+        services.AddSingleton<BorgReader>();
+        services.AddSingleton<IBorgReader>(provider => provider.GetRequiredService<BorgReader>());
+        services.AddSingleton<IBorgMaintenance>(provider => provider.GetRequiredService<BorgReader>());
+        services.AddScoped<IMaintenanceStore, MaintenanceStore>();
+        services.AddScoped<BorgStudio.Server.Application.Abstractions.Shares.IMountStore, MountStore>();
+        services.AddSingleton<BorgStudio.Server.Application.Abstractions.Shares.IMountFolders, MountFolders>();
+        services.AddSingleton<IRepositoryGate, RepositoryGate>();
+        services.AddSingleton<IArchiveIndex, ArchiveIndex>();
+        services.AddSingleton<BorgStudio.Server.Application.Abstractions.Shares.IShareHelper, Shares.ShareHelperClient>();
+        services.AddSingleton<IRepositoryKeyProtector, RepositoryKeyProtector>();
+        services.AddHostedService<ServerReadingWorker>();
+        services.AddHostedService<MaintenanceWorker>();
+        services.AddHostedService<Shares.MountWorker>();
         services.AddSingleton<SystemMetrics>();
         services.AddHostedService<SystemMetricsWorker>();
         services.AddSingleton<IProcessInfo, ProcessInfo>();

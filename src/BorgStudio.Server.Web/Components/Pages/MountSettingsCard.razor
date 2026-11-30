@@ -1,0 +1,57 @@
+@using BorgStudio.Server.Application.Shares
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+
+@* Mounting and SMB on this server: whether the share helper runs, and how long mounts stay unused. *@
+@if (settings is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.MountsTitle</MudText>
+        @if (!settings.Helper.Reachable)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">@Strings.MountsHelperMissing</MudText>
+            <pre class="update-command">sudo /opt/borgstudio-server/install.sh --with-shares</pre>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">
+                @(settings.Helper.Mount ? Strings.MountsHelperMountOk : Strings.MountsHelperMountMissing)
+                ·
+                @(settings.Helper.Smb ? Strings.MountsHelperSmbOk : Strings.MountsHelperSmbMissing)
+                ·
+                @(settings.Helper.Nfs ? Strings.MountsHelperNfsOk : Strings.MountsHelperNfsMissing)
+            </MudText>
+        }
+        <FormErrors Errors="errors" />
+        <div class="d-flex flex-wrap align-center gap-2">
+            <MudNumericField @bind-Value="minutes" Label="@Strings.MountsIdleMinutes" Min="5" Max="1440" Variant="Variant.Outlined"
+                             Margin="Margin.Dense" Style="max-width: 14rem" HelperText="@Strings.MountsIdleHint" />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SaveAsync">@Strings.Save</MudButton>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    private MountSettings? settings;
+    private int minutes;
+    private IReadOnlyList<string>? errors;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        settings = await Dispatcher.QueryAsync(new GetMountSettingsQuery());
+        minutes = settings.IdleMinutes;
+    }
+
+    private async Task SaveAsync()
+    {
+        var result = await Dispatcher.SendAsync(new SetMountIdleCommand(ActingUserId, minutes));
+        errors = result.Errors;
+        if (result.Succeeded)
+        {
+            Snackbar.Add(Strings.MountsIdleSaved, Severity.Success);
+        }
+    }
+}

@@ -31,7 +31,93 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
     {
         var result = await RunAsync(settings.SshKeyscanPath, ["-T", "10", "-p", port.ToString(CultureInfo.InvariantCulture), host], null, null, cancellationToken);
         var keys = new List<SshHostKey>();
-        foreach (var line in result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        AddHostKeys(keys, result.Output);
+        if (keys.Count > 0)
+        {
+            return keys;
+        }
+
+        // Some builds of ssh-keyscan propose key exchanges they cannot do themselves (Debian 13 against a
+        // Storage Box: "choose_kex: unsupported KEX method sntrup761x25519-sha512@openssh.com"). ssh
+        // negotiates correctly, so it fetches the keys instead.
+        await ScanWithSshAsync(keys, host, port, cancellationToken);
+        if (keys.Count == 0 && result.ExitCode != 0)
+        {
+            throw new RemoteStorageException(Reason(result));
+        }
+
+        return keys;
+    }
+
+    /// <summary>The key types ssh is asked for one after the other (one connection each, as ssh-keyscan does).</summary>
+    private static readonly string[] HostKeyTypes =
+        ["ssh-ed25519", "ecdsa-sha2-nistp521,ecdsa-sha2-nistp384,ecdsa-sha2-nistp256", "rsa-sha2-512,rsa-sha2-256"];
+
+    private static string NullDevice => OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
+
+    /// <summary>
+    /// Fetches the host keys with ssh: it takes the key into a throw-away known_hosts file and then fails to sign in
+    /// (it offers no key) – nothing but the key exchange happens. One file per key type, as ssh records only the first.
+    /// </summary>
+    private async Task ScanWithSshAsync(List<SshHostKey> keys, string host, int port, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"borgstudio-hostkeys-{Guid.NewGuid():N}");
+        CreatePrivate(folder);
+        try
+        {
+            foreach (var type in HostKeyTypes)
+            {
+                var file = Path.Combine(folder, type.Split(',')[0]);
+                var result = await RunAsync(
+                    settings.SshPath,
+                    [
+                        "-F", NullDevice,
+                        "-o", "BatchMode=yes",
+                        "-o", "StrictHostKeyChecking=accept-new",
+                        "-o", $"UserKnownHostsFile={file}",
+                        "-o", $"GlobalKnownHostsFile={NullDevice}",
+                        "-o", "HashKnownHosts=no",
+                        "-o", "ConnectTimeout=10",
+                        "-o", $"HostKeyAlgorithms={type}",
+                        "-o", "PreferredAuthentications=publickey",
+                        "-o", "IdentitiesOnly=yes",
+                        "-o", $"IdentityFile={NullDevice}",
+                        "-p", port.ToString(CultureInfo.InvariantCulture),
+                        "-T",
+                        $"borgstudio-hostkey-scan@{host}",
+                        "true",
+                    ],
+                    null,
+                    null,
+                    cancellationToken,
+                    TimeSpan.FromSeconds(30));
+                if (File.Exists(file))
+                {
+                    AddHostKeys(keys, await File.ReadAllTextAsync(file, cancellationToken));
+                }
+                else if (keys.Count == 0 && result.Error.Contains("connect", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Not reachable at all: no point in asking for the other types.
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    /// <summary>Adds the keys of known_hosts lines ("host type key"); comments and other lines are left out.</summary>
+    private static void AddHostKeys(List<SshHostKey> keys, string text)
+    {
+        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (line.StartsWith('#') || parts.Length < 3 || SshPublicKey.Parse($"{parts[1]} {parts[2]}") is not { } key)
@@ -44,13 +130,6 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
                 keys.Add(new SshHostKey(key.Algorithm, key.Fingerprint, $"{key.Algorithm} {key.Blob}"));
             }
         }
-
-        if (keys.Count == 0 && result.ExitCode != 0)
-        {
-            throw new RemoteStorageException(Reason(result));
-        }
-
-        return keys;
     }
 
     public async Task<string> PrepareKeyAsync(Guid datastoreId, CancellationToken cancellationToken)
@@ -219,13 +298,24 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
     }
 
     /// <summary>The ssh command line that runs <paramref name="command"/> on the datastore with its key.</summary>
-    public IReadOnlyList<string> SshArguments(RemoteTarget target, IEnumerable<string> command)
+    public IReadOnlyList<string> SshArguments(RemoteTarget target, IEnumerable<string> command) =>
+    [
+        "-p", target.Port.ToString(CultureInfo.InvariantCulture),
+        .. SshOptions(target),
+        $"{target.UserName}@{target.Host}",
+        .. command,
+    ];
+
+    /// <summary>
+    /// ssh's options for the datastore (its key, its known host key, no user configuration), without port and
+    /// destination: for borg's BORG_RSH, which adds those from the repository's ssh:// address.
+    /// </summary>
+    public IReadOnlyList<string> SshOptions(RemoteTarget target)
     {
         WriteKnownHosts(target);
         return
         [
             "-F", NoConfig,
-            "-p", target.Port.ToString(CultureInfo.InvariantCulture),
             "-i", KeyFile(paths, target.DatastoreId),
             "-o", "IdentitiesOnly=yes",
             "-o", "BatchMode=yes",
@@ -233,8 +323,6 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
             "-o", $"UserKnownHostsFile={KnownHostsFile(target.DatastoreId)}",
             "-o", "ConnectTimeout=20",
             "-o", "ServerAliveInterval=30",
-            $"{target.UserName}@{target.Host}",
-            .. command,
         ];
     }
 
@@ -297,7 +385,10 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
         File.WriteAllText(file, $"{host} {target.HostKey}\n");
     }
 
-    private string KnownHostsFile(Guid datastoreId) => Path.Combine(Folder(paths, datastoreId), "known_hosts");
+    private string KnownHostsFile(Guid datastoreId) => KnownHostsFile(paths, datastoreId);
+
+    /// <summary>The host keys ssh trusts for the datastore (written when it was added).</summary>
+    public static string KnownHostsFile(ServerPaths paths, Guid datastoreId) => Path.Combine(Folder(paths, datastoreId), "known_hosts");
 
     private static string NoConfig => OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
 

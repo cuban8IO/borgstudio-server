@@ -1,14 +1,32 @@
 #!/usr/bin/env bash
 # Installs or updates BorgStudio Server as a systemd service.
 #
-# Run as root from the unpacked archive:  sudo ./install.sh
+# Run as root from the unpacked archive:  sudo ./install.sh [--with-shares]
 #
 # The program goes to /opt/borgstudio-server and runs as the system user "borgstudio".
 # An update replaces the program files and keeps data/ and borgstudio-server.json.
+#
+# --with-shares (or BORGSTUDIO_WITH_SHARES=1) also sets up mounting archives and sharing them over
+# SMB and NFS: FUSE, Samba, the kernel's NFS server where it can run (not in unprivileged containers),
+# and the share helper – a second, small service running as root that does only that, so the server
+# itself keeps running without privileges. An update keeps it.
 set -euo pipefail
 
 INSTALL_DIR=/opt/borgstudio-server
 SERVICE=borgstudio-server
+SHARES_SERVICE=borgstudio-server-shares
+WITH_SHARES=${BORGSTUDIO_WITH_SHARES:-0}
+for argument in "$@"; do
+  case "$argument" in
+    --with-shares) WITH_SHARES=1 ;;
+    *)
+      echo "Usage: $0 [--with-shares]" >&2
+      exit 2
+      ;;
+  esac
+done
+# Set up before: an update keeps it.
+[[ -f "/etc/systemd/system/$SHARES_SERVICE.service" ]] && WITH_SHARES=1
 SERVICE_USER=borgstudio
 CONFIG=borgstudio-server.json
 # borg serves the repositories. The official build of the borg project is downloaded at install
@@ -76,6 +94,17 @@ step() {
     fail "$message"
   fi
 }
+# step_quiet <message> <command…>: like step, but a failure is only reported (returns 1) instead of ending the script.
+step_quiet() {
+  local message=$1
+  shift
+  if "$@" >> "$LOG" 2>&1 < /dev/null; then
+    ok "$message"
+  else
+    return 1
+  fi
+}
+
 # summary <title> <label> <value> [<label> <value> …]: a box with the most important facts.
 summary() {
   local title=$1 width i length rule
@@ -202,6 +231,9 @@ fi
 if systemctl is-active --quiet "$SERVICE"; then
   step "Stopping the running service" systemctl stop "$SERVICE"
 fi
+if systemctl is-active --quiet "$SHARES_SERVICE"; then
+  step "Stopping the share helper" systemctl stop "$SHARES_SERVICE"
+fi
 
 copy_program() {
   mkdir -p "$INSTALL_DIR"
@@ -314,6 +346,118 @@ EOF
 }
 step "Setting up the systemd service $SERVICE" write_service
 
+install_share_packages() {
+  if command -v apt-get > /dev/null; then
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends fuse3 samba
+  elif command -v dnf > /dev/null; then
+    dnf install -y -q fuse3 samba
+  elif command -v zypper > /dev/null; then
+    zypper --non-interactive install fuse3 samba
+  else
+    echo "No supported package manager; install FUSE 3 and Samba yourself." >&2
+    return 1
+  fi
+}
+
+# BorgStudio's shares live in files of their own; smb.conf only includes them (and maps the names
+# users type, "alice", to Samba's accounts, "bs_alice").
+setup_samba() {
+  local conf=/etc/samba/smb.conf
+  mkdir -p /etc/samba/borgstudio.d
+  [[ -f /etc/samba/borgstudio.conf ]] || printf '# Written by BorgStudio Server; changes are overwritten.\n' > /etc/samba/borgstudio.conf
+  touch /etc/samba/borgstudio-users.map
+  [[ -f "$conf" ]] || printf '[global]\n   server role = standalone server\n' > "$conf"
+  if ! grep -q 'borgstudio-users.map' "$conf"; then
+    if grep -qiE '^[[:space:]]*username map[[:space:]]*=' "$conf"; then
+      echo "smb.conf already has a \"username map\": users log in to BorgStudio shares as bs_<name>." >&2
+    else
+      sed -i '0,/^\[global\]/s//[global]\n   username map = \/etc\/samba\/borgstudio-users.map/' "$conf"
+    fi
+  fi
+  if ! grep -q 'include = /etc/samba/borgstudio.conf' "$conf"; then
+    printf '\n# BorgStudio Server: shares of mounted archives (do not remove)\ninclude = /etc/samba/borgstudio.conf\n' >> "$conf"
+  fi
+  systemctl enable --now smbd 2> /dev/null || systemctl enable --now smb 2> /dev/null || true
+  systemctl reload smbd 2> /dev/null || systemctl reload smb 2> /dev/null || true
+}
+
+# The kernel's NFS server runs on the machine itself, in VMs and in privileged containers – not in
+# unprivileged ones (they map root to another user) and not in Docker.
+nfs_possible() {
+  local virt
+  virt=$(systemd-detect-virt --container 2> /dev/null || true)
+  case "$virt" in
+    "" | none) return 0 ;;
+    lxc) awk '$1 == 0 && $2 == 0 { found = 1 } END { exit !found }' /proc/self/uid_map ;;
+    *) return 1 ;;
+  esac
+}
+
+install_nfs() {
+  if command -v apt-get > /dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends nfs-kernel-server
+  elif command -v dnf > /dev/null; then
+    dnf install -y -q nfs-utils
+  elif command -v zypper > /dev/null; then
+    zypper --non-interactive install nfs-kernel-server
+  else
+    echo "No supported package manager; install the NFS server yourself." >&2
+    return 1
+  fi
+  mkdir -p /etc/exports.d
+  systemctl enable --now nfs-server 2> /dev/null || systemctl enable --now nfs-kernel-server
+}
+
+write_shares_service() {
+  cat > "/etc/systemd/system/$SHARES_SERVICE.service" << EOF
+[Unit]
+Description=BorgStudio Server share helper (mounting archives, SMB shares)
+Documentation=https://github.com/cuban8IO/borgstudio-server
+After=network.target
+Before=$SERVICE.service
+
+[Service]
+Type=simple
+WorkingDirectory=$INSTALL_DIR
+ExecStart=$INSTALL_DIR/BorgStudio.Server shares-helper --data $INSTALL_DIR/data --user $SERVICE_USER
+Restart=on-failure
+RestartSec=5
+Environment=DOTNET_NOLOGO=1
+# Runs as root on purpose: it mounts and manages Samba. It only listens on a socket that just the
+# service account can open, and only does that.
+StateDirectory=$SHARES_SERVICE
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now "$SHARES_SERVICE"
+}
+
+if [[ $WITH_SHARES -eq 1 ]]; then
+  if [[ -e /dev/fuse ]]; then
+    ok "FUSE is available"
+  else
+    warn "There is no /dev/fuse: archives cannot be mounted (in a Proxmox container: turn on the \"FUSE\" feature)"
+  fi
+  if command -v smbd > /dev/null && command -v fusermount3 > /dev/null; then
+    ok "Samba and FUSE are present"
+  else
+    step "Installing FUSE and Samba (for mounting and sharing)" install_share_packages
+  fi
+  step "Setting up Samba for BorgStudio's shares" setup_samba
+  if ! nfs_possible; then
+    info "No NFS here: the kernel's NFS server does not run in unprivileged containers or Docker (SMB works)"
+  elif [[ -e /proc/fs/nfsd/threads ]] && command -v exportfs > /dev/null; then
+    mkdir -p /etc/exports.d
+    ok "The NFS server is running"
+  elif ! step_quiet "Installing the NFS server" install_nfs; then
+    warn "The NFS server could not be started (in a privileged Proxmox container AppArmor may block it); SMB works"
+  fi
+  step "Setting up the share helper $SHARES_SERVICE" write_shares_service
+fi
+
 # "systemctl start" returns once the server reports it is ready (Type=notify); by then a fresh
 # installation has written the setup code for the first administrator.
 start_service() {
@@ -324,6 +468,10 @@ start_service() {
 }
 step "Starting BorgStudio Server" start_service
 
+shares_state="off (install.sh --with-shares)"
+if [[ $WITH_SHARES -eq 1 ]]; then
+  shares_state="on"
+fi
 address=$(hostname -I 2> /dev/null | awk '{print $1}')
 port=$(grep -A3 '"Https"' "$INSTALL_DIR/$CONFIG" | grep -o '"Port": *[0-9]*' | grep -o '[0-9]*$' || true)
 ssh_port=$(grep -A3 '"Ssh"' "$INSTALL_DIR/$CONFIG" | grep -o '"Port": *[0-9]*' | grep -o '[0-9]*$' || true)
@@ -336,6 +484,7 @@ if [[ -f "$INSTALL_DIR/data/setup-code.txt" ]]; then
 fi
 facts+=(
   "SSH for borg" "port ${ssh_port:-2222}"
+  "Mount + SMB" "$shares_state"
   "Configuration" "$INSTALL_DIR/$CONFIG"
   "Log" "journalctl -u $SERVICE"
   "Locked out" "runuser -u $SERVICE_USER -- $INSTALL_DIR/BorgStudio.Server reset-admin"

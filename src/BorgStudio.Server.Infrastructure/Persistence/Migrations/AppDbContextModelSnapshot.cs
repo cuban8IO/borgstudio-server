@@ -215,6 +215,198 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                     b.ToTable("SshKeys", (string)null);
                 });
 
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.ArchiveListState", b =>
+                {
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("By")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ReadByServer")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ReportedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RepositoryId");
+
+                    b.ToTable("ArchiveLists", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.ReportedArchive", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BorgId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CompressedBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("DurationSeconds")
+                        .HasColumnType("REAL");
+
+                    b.Property<long?>("Files")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Hostname")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("OriginalBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Start")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepositoryId", "BorgId")
+                        .IsUnique();
+
+                    b.ToTable("ReportedArchives", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.RepositoryKey", b =>
+                {
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("LastReadAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProtectedKeyFile")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProtectedPassphrase")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("StoredAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RepositoryId");
+
+                    b.ToTable("RepositoryKeys", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Maintenance.MaintenancePolicy", b =>
+                {
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("CheckEveryDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("CompactAfterDeleting")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("VerifyDataEveryDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("WindowEndHour")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("WindowStartHour")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RepositoryId");
+
+                    b.ToTable("MaintenancePolicies", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Maintenance.MaintenanceRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Archives")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DeletedArchives")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("EndedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("FreedBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Outcome")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("Progress")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("RequestedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequestedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("StartedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("State")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("State");
+
+                    b.HasIndex("RepositoryId", "RequestedAt");
+
+                    b.ToTable("MaintenanceRuns", (string)null);
+                });
+
             modelBuilder.Entity("BorgStudio.Server.Domain.Settings.ServerSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -222,6 +414,11 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("CheckForUpdates")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int>("MountIdleMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(60);
 
                     b.Property<string>("PublicUrl")
                         .HasMaxLength(256)
@@ -231,6 +428,9 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("ShowParticipantsInApps")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("SshPublicAddress")
                         .HasMaxLength(256)
@@ -245,8 +445,70 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         {
                             Id = 1,
                             CheckForUpdates = true,
-                            ServerName = "BorgStudio Server"
+                            MountIdleMinutes = 60,
+                            ServerName = "BorgStudio Server",
+                            ShowParticipantsInApps = true
                         });
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.ArchiveMount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArchiveName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BorgId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ExpiresAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MountedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MountedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NfsClients")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShareName")
+                        .HasMaxLength(63)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepositoryId");
+
+                    b.HasIndex("ShareName")
+                        .IsUnique();
+
+                    b.ToTable("ArchiveMounts", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.SmbAccount", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SetAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("SmbAccounts", (string)null);
                 });
 
             modelBuilder.Entity("BorgStudio.Server.Domain.Statistics.AppReport", b =>
@@ -515,6 +777,9 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(512)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("ShowParticipantsInApps")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTimeOffset?>("UsageMeasuredAt")
                         .HasColumnType("TEXT");
@@ -909,6 +1174,105 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("BorgStudio.Server.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.ArchiveListState", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.ReportedArchive", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.RepositoryKey", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Maintenance.MaintenancePolicy", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("BorgStudio.Server.Domain.Maintenance.PruneRule", "PruneRules", b1 =>
+                        {
+                            b1.Property<Guid>("MaintenancePolicyRepositoryId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<int>("Daily");
+
+                            b1.Property<int>("Last");
+
+                            b1.Property<int>("Monthly");
+
+                            b1.Property<string>("Prefix")
+                                .IsRequired();
+
+                            b1.Property<int>("Weekly");
+
+                            b1.Property<int>("WithinDays");
+
+                            b1.Property<int>("Yearly");
+
+                            b1.HasKey("MaintenancePolicyRepositoryId", "__synthesizedOrdinal");
+
+                            b1.ToTable("MaintenancePolicies");
+
+                            b1
+                                .ToJson("PruneRules")
+                                .HasColumnType("TEXT");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MaintenancePolicyRepositoryId");
+                        });
+
+                    b.Navigation("PruneRules");
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Maintenance.MaintenanceRun", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.ArchiveMount", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.SmbAccount", b =>
+                {
                     b.HasOne("BorgStudio.Server.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")

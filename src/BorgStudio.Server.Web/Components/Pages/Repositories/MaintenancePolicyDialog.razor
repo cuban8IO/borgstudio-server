@@ -1,0 +1,199 @@
+@using BorgStudio.Server.Application.Maintenance
+@using BorgStudio.Server.Domain.Maintenance
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+
+@* The repository's maintenance schedule and prune rules, with a preview of what the rules keep. *@
+<MudDialog>
+    <DialogContent>
+        <FormErrors Errors="errors" />
+
+        <MudText Typo="Typo.subtitle2">@Strings.MaintenanceCheckSection</MudText>
+        <div class="d-flex flex-wrap align-center gap-4 mb-2">
+            <MudSwitch @bind-Value="check" Color="Color.Primary" Label="@Strings.MaintenanceCheckSwitch" />
+            <MudNumericField @bind-Value="checkDays" Label="@Strings.MaintenanceEveryDays" Min="1" Max="365" Disabled="!check" Variant="Variant.Outlined"
+                             Margin="Margin.Dense" Style="max-width: 10rem" />
+        </div>
+        <div class="d-flex flex-wrap align-center gap-4 mb-2">
+            <MudSwitch @bind-Value="verify" Color="Color.Primary" Label="@Strings.MaintenanceVerifySwitch" />
+            <MudNumericField @bind-Value="verifyDays" Label="@Strings.MaintenanceEveryDays" Min="1" Max="365" Disabled="!verify" Variant="Variant.Outlined"
+                             Margin="Margin.Dense" Style="max-width: 10rem" />
+        </div>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">@Strings.MaintenanceVerifyHint</MudText>
+
+        <div class="d-flex flex-wrap align-center gap-4 mb-1">
+            <MudSwitch @bind-Value="window" Color="Color.Primary" Label="@Strings.MaintenanceWindowSwitch" />
+            <MudNumericField @bind-Value="windowStart" Label="@Strings.MaintenanceFromHour" Min="0" Max="23" Disabled="!window" Variant="Variant.Outlined"
+                             Margin="Margin.Dense" Style="max-width: 8rem" />
+            <MudNumericField @bind-Value="windowEnd" Label="@Strings.MaintenanceToHour" Min="0" Max="23" Disabled="!window" Variant="Variant.Outlined"
+                             Margin="Margin.Dense" Style="max-width: 8rem" />
+        </div>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-4">@Strings.MaintenanceWindowHint</MudText>
+
+        <MudText Typo="Typo.subtitle2">@Strings.MaintenancePruneSection</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">@Strings.MaintenancePruneHint</MudText>
+        @foreach (var rule in rules)
+        {
+            <div class="d-flex flex-wrap align-center gap-2 mb-2">
+                <MudTextField @bind-Value="rule.Prefix" Label="@Strings.MaintenancePrefix" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Style="max-width: 12rem" HelperText="@Strings.MaintenancePrefixHint" />
+                <MudNumericField @bind-Value="rule.Last" Label="@Strings.MaintenanceKeepLast" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.Daily" Label="@Strings.MaintenanceKeepDaily" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.Weekly" Label="@Strings.MaintenanceKeepWeekly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.Monthly" Label="@Strings.MaintenanceKeepMonthly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.Yearly" Label="@Strings.MaintenanceKeepYearly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.WithinDays" Label="@Strings.MaintenanceKeepWithin" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 9rem" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => rules.Remove(rule)" aria-label="@Strings.MaintenanceRemoveRule" />
+            </div>
+        }
+        <div class="d-flex gap-2 mb-2">
+            <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="AddRule">@Strings.MaintenanceAddRule</MudButton>
+            @if (rules.Count > 0)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Preview" OnClick="PreviewAsync">@Strings.MaintenancePreview</MudButton>
+            }
+        </div>
+        @if (preview is not null)
+        {
+            var concerned = preview.Where(d => d.Concerned).ToList();
+            <MudText Typo="Typo.body2" Class="mb-1">@string.Format(Strings.MaintenancePreviewSummary, concerned.Count(d => d.Keep), concerned.Count(d => !d.Keep))</MudText>
+            <div style="max-height: 16rem; overflow-y: auto">
+                <MudSimpleTable Dense="true" Elevation="0">
+                    <tbody>
+                        @foreach (var decision in concerned)
+                        {
+                            <tr>
+                                <td class="text-break">@decision.Name</td>
+                                <td>@Formats.When(decision.Start)</td>
+                                <td>
+                                    @if (decision.Keep)
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Success">@string.Format(Strings.MaintenanceKept, decision.Rule)</MudText>
+                                    }
+                                    else
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Error">@Strings.MaintenancePruned</MudText>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </div>
+        }
+
+        <MudCheckBox @bind-Value="compact" Color="Color.Primary" Label="@Strings.MaintenanceCompactAfter" Class="mt-3" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@Strings.Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy">@Strings.Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    [Parameter, EditorRequired]
+    public RepositoryMaintenance Current { get; set; } = default!;
+
+    private bool check;
+    private int checkDays = 7;
+    private bool verify;
+    private int verifyDays = 30;
+    private bool window;
+    private int windowStart = 1;
+    private int windowEnd = 6;
+    private bool compact = true;
+    private List<RuleInput> rules = [];
+    private IReadOnlyList<PrunePlanner.Decision>? preview;
+    private IReadOnlyList<string>? errors;
+    private bool busy;
+
+    protected override void OnInitialized()
+    {
+        check = Current.CheckEveryDays is not null;
+        checkDays = Current.CheckEveryDays ?? 7;
+        verify = Current.VerifyDataEveryDays is not null;
+        verifyDays = Current.VerifyDataEveryDays ?? 30;
+        window = Current.WindowStartHour is not null;
+        windowStart = Current.WindowStartHour ?? 1;
+        windowEnd = Current.WindowEndHour ?? 6;
+        compact = Current.CompactAfterDeleting;
+        rules = [.. Current.PruneRules.Select(RuleInput.From)];
+    }
+
+    private void AddRule()
+    {
+        rules.Add(new RuleInput { Daily = 7, Weekly = 4, Monthly = 12 });
+        preview = null;
+    }
+
+    private async Task PreviewAsync() =>
+        preview = await Dispatcher.QueryAsync(new PreviewPruneQuery(ActingUserId, RepositoryId, [.. rules.Select(r => r.ToRule())]));
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new SetMaintenancePolicyCommand(
+                ActingUserId,
+                RepositoryId,
+                check ? checkDays : null,
+                verify ? verifyDays : null,
+                [.. rules.Select(r => r.ToRule())],
+                compact,
+                window ? windowStart : null,
+                window ? windowEnd : null));
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(true));
+                return;
+            }
+
+            errors = result.Errors;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    /// <summary>A rule as the form edits it.</summary>
+    private sealed class RuleInput
+    {
+        public string? Prefix { get; set; }
+
+        public int Last { get; set; }
+
+        public int Daily { get; set; }
+
+        public int Weekly { get; set; }
+
+        public int Monthly { get; set; }
+
+        public int Yearly { get; set; }
+
+        public int WithinDays { get; set; }
+
+        public static RuleInput From(PruneRule rule) => new()
+        {
+            Prefix = rule.Prefix,
+            Last = rule.Last,
+            Daily = rule.Daily,
+            Weekly = rule.Weekly,
+            Monthly = rule.Monthly,
+            Yearly = rule.Yearly,
+            WithinDays = rule.WithinDays,
+        };
+
+        public PruneRule ToRule() => new((Prefix ?? string.Empty).Trim(), Last, Daily, Weekly, Monthly, Yearly, WithinDays);
+    }
+}

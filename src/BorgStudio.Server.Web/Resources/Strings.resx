@@ -1716,4 +1716,589 @@
   <data name="UpdatesSwitchToStable" xml:space="preserve">
     <value>Back to the releases: "update --channel stable" in the container (the database is backed up before).</value>
   </data>
+  <data name="SettingsShowParticipants" xml:space="preserve">
+    <value>Apps show who else uses a repository</value>
+  </data>
+  <data name="SettingsShowParticipantsHint" xml:space="preserve">
+    <value>Paired apps and API tokens see the other users of a repository and its last access. Off: they only see their own access. Repositories can switch it off on their own too. Saved with the button below.</value>
+  </data>
+  <data name="RepositoryShowParticipants" xml:space="preserve">
+    <value>Apps may show who uses this repository and when it was last accessed</value>
+  </data>
+  <data name="TlsSha256" xml:space="preserve">
+    <value>SHA-256 fingerprint</value>
+  </data>
+  <data name="ArchivesTitle" xml:space="preserve">
+    <value>Archives</value>
+  </data>
+  <data name="ArchivesNotReported" xml:space="preserve">
+    <value>No archive list reported yet. The server cannot read the repository itself: the BorgStudio app sends the list with its next backup or when you open the archives there.</value>
+  </data>
+  <data name="ArchivesReported" xml:space="preserve">
+    <value>As the BorgStudio app listed them – reported {0} by {1}. The server cannot read the repository itself, so archives created or deleted since then are missing.</value>
+  </data>
+  <data name="ArchivesNone" xml:space="preserve">
+    <value>The repository has no archives.</value>
+  </data>
+  <data name="ArchivesCount" xml:space="preserve">
+    <value>{0:N0} archives</value>
+  </data>
+  <data name="ArchivesSearch" xml:space="preserve">
+    <value>Search name, computer or comment</value>
+  </data>
+  <data name="ArchivesNoMatch" xml:space="preserve">
+    <value>No archive matches the search.</value>
+  </data>
+  <data name="ArchivesSizesHint" xml:space="preserve">
+    <value>Sizes, duration and files are known for archives the app created or showed with details. “Added” is what an archive added to the repository when it was created.</value>
+  </data>
+  <data name="ArchiveName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ArchiveCreated" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="ArchiveComputer" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="ArchiveDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="ArchiveOriginal" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ArchiveCompressed" xml:space="preserve">
+    <value>Compressed</value>
+  </data>
+  <data name="ArchiveAdded" xml:space="preserve">
+    <value>Added</value>
+  </data>
+  <data name="ArchiveFiles" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="ErrorServerReadWrongPassphrase" xml:space="preserve">
+    <value>The passphrase does not open the repository.</value>
+  </data>
+  <data name="ErrorServerReadKeyMissing" xml:space="preserve">
+    <value>The repository keeps its key outside (keyfile mode): paste the key that “borg key export” writes.</value>
+  </data>
+  <data name="ErrorServerReadKeyFileInvalid" xml:space="preserve">
+    <value>That is not a borg key: it starts with “BORG_KEY”, as “borg key export” writes it.</value>
+  </data>
+  <data name="ErrorServerReadNotARepository" xml:space="preserve">
+    <value>There is no borg repository yet: back up to it once first.</value>
+  </data>
+  <data name="ErrorServerReadBusy" xml:space="preserve">
+    <value>The repository is in use right now (a backup or another borg connection). The server reads it when that is done.</value>
+  </data>
+  <data name="ErrorServerReadNotAvailable" xml:space="preserve">
+    <value>Only a server running on Linux can read repositories itself.</value>
+  </data>
+  <data name="ErrorServerReadKeyUnreadable" xml:space="preserve">
+    <value>The stored passphrase cannot be decrypted any more (the server's key ring in data/keys changed). Store it again.</value>
+  </data>
+  <data name="ErrorServerReadFailed" xml:space="preserve">
+    <value>borg could not read the repository: {0}</value>
+  </data>
+  <data name="ServerReadTitle" xml:space="preserve">
+    <value>Server reads along</value>
+  </data>
+  <data name="ServerReadOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="ServerReadOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="ServerReadIntro" xml:space="preserve">
+    <value>With the repository's passphrase the server reads the archives itself: the list stays current after every backup, also for borg without the BorgStudio app. Without it, the server only knows what the apps report.</value>
+  </data>
+  <data name="ServerReadSince" xml:space="preserve">
+    <value>On since {0} (stored by {1})</value>
+  </data>
+  <data name="ServerReadLastRead" xml:space="preserve">
+    <value>last read {0}</value>
+  </data>
+  <data name="ServerReadLastError" xml:space="preserve">
+    <value>Last reading failed: {0}</value>
+  </data>
+  <data name="ServerReadTurnOn" xml:space="preserve">
+    <value>Store passphrase</value>
+  </data>
+  <data name="ServerReadChange" xml:space="preserve">
+    <value>Change passphrase</value>
+  </data>
+  <data name="ServerReadTurnOff" xml:space="preserve">
+    <value>Delete passphrase</value>
+  </data>
+  <data name="ServerReadTurnOffConfirm" xml:space="preserve">
+    <value>Delete the stored passphrase? The server then no longer reads the repository; the archive list comes from the apps again.</value>
+  </data>
+  <data name="ServerReadStored" xml:space="preserve">
+    <value>The server reads the repository now.</value>
+  </data>
+  <data name="ServerReadRemoved" xml:space="preserve">
+    <value>The passphrase is deleted.</value>
+  </data>
+  <data name="ServerReadWarning" xml:space="preserve">
+    <value>With the passphrase, the server can read every backup in this repository – and so can anyone who takes over the server or its data folder.</value>
+  </data>
+  <data name="ServerReadPassphrase" xml:space="preserve">
+    <value>Passphrase</value>
+  </data>
+  <data name="ServerReadPassphraseHint" xml:space="preserve">
+    <value>Leave empty for an unencrypted repository.</value>
+  </data>
+  <data name="ServerReadKeyFile" xml:space="preserve">
+    <value>Key (keyfile repositories only)</value>
+  </data>
+  <data name="ServerReadKeyFileHint" xml:space="preserve">
+    <value>Only if the key is not in the repository: the text that “borg key export” writes (in BorgStudio: Export settings with the borg keys).</value>
+  </data>
+  <data name="ServerReadUnderstood" xml:space="preserve">
+    <value>I understand that the server can read this repository's backups.</value>
+  </data>
+  <data name="ServerReadChecking" xml:space="preserve">
+    <value>The server reads the repository to check the passphrase …</value>
+  </data>
+  <data name="ServerReadStore" xml:space="preserve">
+    <value>Store</value>
+  </data>
+  <data name="ArchivesRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ArchivesReadByServer" xml:space="preserve">
+    <value>Read by the server itself {0}.</value>
+  </data>
+  <data name="BrowseNotAllowed" xml:space="preserve">
+    <value>You cannot look inside this archive: only the repository's owner, administrators and users with full access can, and only while the server has the repository's passphrase.</value>
+  </data>
+  <data name="BrowseArchiveOf" xml:space="preserve">
+    <value>Archive of {0}, created {1}</value>
+  </data>
+  <data name="BrowseIndexing" xml:space="preserve">
+    <value>The server is reading what this archive contains. Large archives take a few minutes; this page continues by itself.</value>
+  </data>
+  <data name="BrowseIndexingItems" xml:space="preserve">
+    <value>{0:N0} items read so far …</value>
+  </data>
+  <data name="BrowseIndexingWaiting" xml:space="preserve">
+    <value>Waiting for its turn …</value>
+  </data>
+  <data name="BrowseSearch" xml:space="preserve">
+    <value>Search names in this archive</value>
+  </data>
+  <data name="BrowseSearchResults" xml:space="preserve">
+    <value>{0:N0} found for “{1}”</value>
+  </data>
+  <data name="BrowseNoHits" xml:space="preserve">
+    <value>Nothing found.</value>
+  </data>
+  <data name="BrowseMoreHits" xml:space="preserve">
+    <value>Only the first 500 are shown; search more precisely.</value>
+  </data>
+  <data name="BrowseSelected" xml:space="preserve">
+    <value>{0:N0} selected</value>
+  </data>
+  <data name="BrowseItems" xml:space="preserve">
+    <value>{0:N0} items</value>
+  </data>
+  <data name="BrowseDownloadSelectionZip" xml:space="preserve">
+    <value>Download selection (ZIP)</value>
+  </data>
+  <data name="BrowseDownloadFolderZip" xml:space="preserve">
+    <value>Download folder (ZIP)</value>
+  </data>
+  <data name="BrowseDownloadTarGz" xml:space="preserve">
+    <value>as tar.gz</value>
+  </data>
+  <data name="BrowseDownloadFile" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="BrowseModified" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="BrowseEmpty" xml:space="preserve">
+    <value>This folder is empty.</value>
+  </data>
+  <data name="BrowseTop" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="SearchTitle" xml:space="preserve">
+    <value>Search the archives</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>File or folder name</value>
+  </data>
+  <data name="SearchSubmit" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchPartlyIndexed" xml:space="preserve">
+    <value>The server has read {0} of {1} archives so far; the search only finds what is in those.</value>
+  </data>
+  <data name="SearchPath" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="SearchInArchives" xml:space="preserve">
+    <value>In archive</value>
+  </data>
+  <data name="SearchMoreArchives" xml:space="preserve">
+    <value>and {0} more, back to {1}</value>
+  </data>
+  <data name="ArchivesSearchContents" xml:space="preserve">
+    <value>Search files in all archives</value>
+  </data>
+  <data name="ReasonCheckFailed" xml:space="preserve">
+    <value>The last check found problems</value>
+  </data>
+  <data name="ErrorMaintenanceInterval" xml:space="preserve">
+    <value>Intervals are 1 to 365 days.</value>
+  </data>
+  <data name="ErrorMaintenanceWindow" xml:space="preserve">
+    <value>Hours are 0 to 23.</value>
+  </data>
+  <data name="ErrorMaintenanceRule" xml:space="preserve">
+    <value>The rule for {0} keeps nothing (or too much): give at least one number between 1 and 10,000.</value>
+  </data>
+  <data name="ErrorMaintenanceRuleDuplicate" xml:space="preserve">
+    <value>Two rules are about the same archives: give each prefix once.</value>
+  </data>
+  <data name="ErrorMaintenanceNoRules" xml:space="preserve">
+    <value>The repository has no prune rules yet: set them under “Schedule and rules”.</value>
+  </data>
+  <data name="ErrorMaintenanceNoArchives" xml:space="preserve">
+    <value>No archive chosen (or they are gone already).</value>
+  </data>
+  <data name="MaintenanceTitle" xml:space="preserve">
+    <value>Maintenance on the server</value>
+  </data>
+  <data name="MaintenanceLastCheck" xml:space="preserve">
+    <value>Last check {0}: {1}</value>
+  </data>
+  <data name="MaintenanceConfigure" xml:space="preserve">
+    <value>Schedule and rules</value>
+  </data>
+  <data name="MaintenanceNeedsPassphrase" xml:space="preserve">
+    <value>The server can only check and clean up the repository while it has the repository's passphrase (“Server reads along”).</value>
+  </data>
+  <data name="MaintenanceRunningSince" xml:space="preserve">
+    <value>running since {0}</value>
+  </data>
+  <data name="MaintenanceWaiting" xml:space="preserve">
+    <value>waits until no one uses the repository</value>
+  </data>
+  <data name="MaintenanceQueued" xml:space="preserve">
+    <value>starts shortly</value>
+  </data>
+  <data name="MaintenanceBackupsWait" xml:space="preserve">
+    <value>Backups that start now wait until it is done; BorgStudio shows that they wait.</value>
+  </data>
+  <data name="MaintenanceCheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="MaintenanceVerifyNow" xml:space="preserve">
+    <value>Check with all data</value>
+  </data>
+  <data name="MaintenancePruneNow" xml:space="preserve">
+    <value>Prune now</value>
+  </data>
+  <data name="MaintenanceCompactNow" xml:space="preserve">
+    <value>Compact now</value>
+  </data>
+  <data name="MaintenanceWhen" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="MaintenanceWhat" xml:space="preserve">
+    <value>What</value>
+  </data>
+  <data name="MaintenanceResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="MaintenanceBy" xml:space="preserve">
+    <value>Started by</value>
+  </data>
+  <data name="MaintenanceBySchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="MaintenanceSaved" xml:space="preserve">
+    <value>Schedule and rules saved.</value>
+  </data>
+  <data name="MaintenanceCheckEvery" xml:space="preserve">
+    <value>Check every {0} days</value>
+  </data>
+  <data name="MaintenanceNoCheck" xml:space="preserve">
+    <value>No scheduled check</value>
+  </data>
+  <data name="MaintenanceVerifyEvery" xml:space="preserve">
+    <value>all data every {0} days</value>
+  </data>
+  <data name="MaintenancePruneRules" xml:space="preserve">
+    <value>prune daily with {0} rule(s)</value>
+  </data>
+  <data name="MaintenanceNoPrune" xml:space="preserve">
+    <value>no prune rules</value>
+  </data>
+  <data name="MaintenanceWindow" xml:space="preserve">
+    <value>only from {0}:00 to {1}:00</value>
+  </data>
+  <data name="MaintenanceKindCheck" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="MaintenanceKindVerify" xml:space="preserve">
+    <value>Check with all data</value>
+  </data>
+  <data name="MaintenanceKindPrune" xml:space="preserve">
+    <value>Prune</value>
+  </data>
+  <data name="MaintenanceKindDelete" xml:space="preserve">
+    <value>Delete archives</value>
+  </data>
+  <data name="MaintenanceKindCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="MaintenanceCheckSection" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+  <data name="MaintenanceCheckSwitch" xml:space="preserve">
+    <value>Check regularly (borg check)</value>
+  </data>
+  <data name="MaintenanceVerifySwitch" xml:space="preserve">
+    <value>Check all data regularly (--verify-data)</value>
+  </data>
+  <data name="MaintenanceEveryDays" xml:space="preserve">
+    <value>every … days</value>
+  </data>
+  <data name="MaintenanceVerifyHint" xml:space="preserve">
+    <value>Checking all data reads and decrypts every part of every archive: it takes long and backups wait meanwhile.</value>
+  </data>
+  <data name="MaintenanceWindowSwitch" xml:space="preserve">
+    <value>Only start scheduled work in a time window</value>
+  </data>
+  <data name="MaintenanceFromHour" xml:space="preserve">
+    <value>from (hour)</value>
+  </data>
+  <data name="MaintenanceToHour" xml:space="preserve">
+    <value>to (hour)</value>
+  </data>
+  <data name="MaintenanceWindowHint" xml:space="preserve">
+    <value>Server time. Work that is running goes on past the end; backups starting meanwhile wait.</value>
+  </data>
+  <data name="MaintenancePruneSection" xml:space="preserve">
+    <value>Prune rules</value>
+  </data>
+  <data name="MaintenancePruneHint" xml:space="preserve">
+    <value>Each rule is about the archives whose names start with its prefix (empty: all). The server prunes daily with them and keeps checkpoints. The apps' own rules go on as before.</value>
+  </data>
+  <data name="MaintenancePrefix" xml:space="preserve">
+    <value>Name starts with</value>
+  </data>
+  <data name="MaintenancePrefixHint" xml:space="preserve">
+    <value>e.g. laptop-</value>
+  </data>
+  <data name="MaintenanceKeepLast" xml:space="preserve">
+    <value>last</value>
+  </data>
+  <data name="MaintenanceKeepDaily" xml:space="preserve">
+    <value>daily</value>
+  </data>
+  <data name="MaintenanceKeepWeekly" xml:space="preserve">
+    <value>weekly</value>
+  </data>
+  <data name="MaintenanceKeepMonthly" xml:space="preserve">
+    <value>monthly</value>
+  </data>
+  <data name="MaintenanceKeepYearly" xml:space="preserve">
+    <value>yearly</value>
+  </data>
+  <data name="MaintenanceKeepWithin" xml:space="preserve">
+    <value>all of last … days</value>
+  </data>
+  <data name="MaintenanceRemoveRule" xml:space="preserve">
+    <value>Remove rule</value>
+  </data>
+  <data name="MaintenanceAddRule" xml:space="preserve">
+    <value>Add rule</value>
+  </data>
+  <data name="MaintenancePreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="MaintenancePreviewSummary" xml:space="preserve">
+    <value>{0} kept, {1} deleted</value>
+  </data>
+  <data name="MaintenanceKept" xml:space="preserve">
+    <value>kept ({0})</value>
+  </data>
+  <data name="MaintenancePruned" xml:space="preserve">
+    <value>deleted</value>
+  </data>
+  <data name="MaintenanceCompactAfter" xml:space="preserve">
+    <value>Free the space after archives were deleted (compact; also after an app's prune)</value>
+  </data>
+  <data name="MaintenanceWaitingFor" xml:space="preserve">
+    <value>waits for the connection of {0}</value>
+  </data>
+  <data name="MaintenanceRestarted" xml:space="preserve">
+    <value>The server was restarted while it ran.</value>
+  </data>
+  <data name="MaintenanceArchivesDeleted" xml:space="preserve">
+    <value>{0} archive(s) deleted</value>
+  </data>
+  <data name="MaintenanceSpaceFreed" xml:space="preserve">
+    <value>{0} freed</value>
+  </data>
+  <data name="MaintenanceCheckOk" xml:space="preserve">
+    <value>No problems found.</value>
+  </data>
+  <data name="ArchivesDeleteChosen" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <data name="ArchivesDeleteTitle" xml:space="preserve">
+    <value>Delete archives</value>
+  </data>
+  <data name="ArchivesDeleteConfirm" xml:space="preserve">
+    <value>Delete {0} archive(s) for good? {1}</value>
+  </data>
+  <data name="ArchivesDeleteQueued" xml:space="preserve">
+    <value>The server deletes them shortly (see maintenance).</value>
+  </data>
+  <data name="ErrorMountNotAvailable" xml:space="preserve">
+    <value>Mounting is not set up on this server (install.sh --with-shares, and FUSE).</value>
+  </data>
+  <data name="ErrorSmbNotAvailable" xml:space="preserve">
+    <value>SMB shares are not set up on this server (install.sh --with-shares).</value>
+  </data>
+  <data name="ErrorMountFailed" xml:space="preserve">
+    <value>That did not work: {0}</value>
+  </data>
+  <data name="ErrorArchiveUnknown" xml:space="preserve">
+    <value>The archive is gone (it may have been pruned).</value>
+  </data>
+  <data name="ErrorSmbPasswordInvalid" xml:space="preserve">
+    <value>The SMB password needs 8 to 128 characters.</value>
+  </data>
+  <data name="ErrorMountIdleInvalid" xml:space="preserve">
+    <value>Between 5 and 1440 minutes.</value>
+  </data>
+  <data name="MaintenanceWaitingForMount" xml:space="preserve">
+    <value>waits until the repository is unmounted</value>
+  </data>
+  <data name="MountsTitle" xml:space="preserve">
+    <value>Mount and share</value>
+  </data>
+  <data name="MountsNotInstalled" xml:space="preserve">
+    <value>This server cannot mount archives yet: an administrator installs the share helper with “install.sh --with-shares”.</value>
+  </data>
+  <data name="MountsIntro" xml:space="preserve">
+    <value>Mounted, the repository's archives show as read-only folders on the server – over SMB in Explorer or Finder. Backups go on meanwhile; maintenance waits until it is unmounted.</value>
+  </data>
+  <data name="MountsWholeRepository" xml:space="preserve">
+    <value>All archives</value>
+  </data>
+  <data name="MountsKeep" xml:space="preserve">
+    <value>Keep longer</value>
+  </data>
+  <data name="MountsUnmount" xml:space="preserve">
+    <value>Unmount</value>
+  </data>
+  <data name="MountsBy" xml:space="preserve">
+    <value>Mounted by {0} {1} · unmounted {2} unless used</value>
+  </data>
+  <data name="MountsMountRepository" xml:space="preserve">
+    <value>Mount all archives</value>
+  </data>
+  <data name="MountsShareSmb" xml:space="preserve">
+    <value>Share over SMB</value>
+  </data>
+  <data name="MountsNeedSmbPassword" xml:space="preserve">
+    <value>To open SMB shares you need an SMB password: set it on your account page.</value>
+  </data>
+  <data name="MountsSmbHint" xml:space="preserve">
+    <value>Log in with your BorgStudio user name and your SMB password.</value>
+  </data>
+  <data name="MountsMounted" xml:space="preserve">
+    <value>Mounted.</value>
+  </data>
+  <data name="MountsUnmounted" xml:space="preserve">
+    <value>Unmounted.</value>
+  </data>
+  <data name="MountsHelperMissing" xml:space="preserve">
+    <value>The share helper (mounting and SMB) is not installed. On the server:</value>
+  </data>
+  <data name="MountsHelperMountOk" xml:space="preserve">
+    <value>Mounting works</value>
+  </data>
+  <data name="MountsHelperMountMissing" xml:space="preserve">
+    <value>Mounting is missing FUSE or borg</value>
+  </data>
+  <data name="MountsHelperSmbOk" xml:space="preserve">
+    <value>SMB shares work</value>
+  </data>
+  <data name="MountsHelperSmbMissing" xml:space="preserve">
+    <value>Samba is not set up</value>
+  </data>
+  <data name="MountsIdleMinutes" xml:space="preserve">
+    <value>Unmount after (minutes unused)</value>
+  </data>
+  <data name="MountsIdleHint" xml:space="preserve">
+    <value>Connections to an SMB share count as use.</value>
+  </data>
+  <data name="MountsIdleSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="BrowseMount" xml:space="preserve">
+    <value>Mount this archive</value>
+  </data>
+  <data name="BrowseMountAndShare" xml:space="preserve">
+    <value>Mount and share this archive</value>
+  </data>
+  <data name="SmbTitle" xml:space="preserve">
+    <value>SMB access</value>
+  </data>
+  <data name="SmbIntro" xml:space="preserve">
+    <value>Mounted archives can be shared over SMB. Samba cannot use your web password: set one for SMB here and log in as “{0}”.</value>
+  </data>
+  <data name="SmbSetAt" xml:space="preserve">
+    <value>Set {0}</value>
+  </data>
+  <data name="SmbPassword" xml:space="preserve">
+    <value>SMB password</value>
+  </data>
+  <data name="SmbPasswordHint" xml:space="preserve">
+    <value>8 to 128 characters; best not your web password.</value>
+  </data>
+  <data name="SmbSet" xml:space="preserve">
+    <value>Set SMB password</value>
+  </data>
+  <data name="SmbChange" xml:space="preserve">
+    <value>Change SMB password</value>
+  </data>
+  <data name="SmbRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SmbSaved" xml:space="preserve">
+    <value>SMB password saved.</value>
+  </data>
+  <data name="SmbRemoved" xml:space="preserve">
+    <value>SMB password removed.</value>
+  </data>
+  <data name="ErrorNfsNotAvailable" xml:space="preserve">
+    <value>The NFS server does not run on this server (not possible in unprivileged containers and Docker).</value>
+  </data>
+  <data name="ErrorNfsClientsInvalid" xml:space="preserve">
+    <value>Give up to 20 addresses, networks (e.g. 192.168.1.0/24) or host names, separated by spaces.</value>
+  </data>
+  <data name="MountsNfsClients" xml:space="preserve">
+    <value>Export over NFS to</value>
+  </data>
+  <data name="MountsNfsHint" xml:space="preserve">
+    <value>Addresses or networks; empty: no NFS</value>
+  </data>
+  <data name="MountsNfsFor" xml:space="preserve">
+    <value>for {0}</value>
+  </data>
+  <data name="MountsHelperNfsOk" xml:space="preserve">
+    <value>NFS works</value>
+  </data>
+  <data name="MountsHelperNfsMissing" xml:space="preserve">
+    <value>no NFS (only in a VM, a privileged container or directly on the machine)</value>
+  </data>
 </root>

@@ -1,0 +1,221 @@
+@using System.Globalization
+@using BorgStudio.Server.Application.Archives
+@using BorgStudio.Server.Web.Localization
+@using BorgStudio.Server.Application.Maintenance
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+@* The repository's archives: as the BorgStudio apps last listed them (the server cannot read an
+   encrypted repository by itself, so the list is as fresh as the last report), or as the server
+   read them itself when it has the passphrase. *@
+<MudPaper Outlined="true" Class="pa-4">
+    <div class="d-flex align-center flex-wrap gap-2 mb-2">
+        <MudText Typo="Typo.h6" HtmlTag="h2">@Strings.ArchivesTitle</MudText>
+        <MudSpacer />
+        @if (ServerReads)
+        {
+            <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.Refresh" OnClick="RefreshAsync" Disabled="refreshing">
+                @Strings.ArchivesRefresh
+            </MudButton>
+        }
+    </div>
+    @if (refreshing)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-2" />
+    }
+    @if (archives is null)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    }
+    else if (archives.ReportedAt is not { } reportedAt)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@Strings.ArchivesNotReported</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+            @(archives.ReadByServer
+                ? string.Format(Strings.ArchivesReadByServer, Formats.When(reportedAt))
+                : string.Format(Strings.ArchivesReported, Formats.When(reportedAt), Reporter(archives)))
+        </MudText>
+        @if (archives.Archives.Count == 0)
+        {
+            <MudText Typo="Typo.body2">@Strings.ArchivesNone</MudText>
+        }
+        else
+        {
+            <MudTable T="ArchiveItem" Items="archives.Archives" Filter="Matches" Hover="true" Outlined="true" Elevation="0" Breakpoint="Breakpoint.Sm" Dense="true"
+                      RowsPerPage="25" MultiSelection="canBrowse" @bind-SelectedItems="chosen">
+                <ToolBarContent>
+                    <MudText Typo="Typo.subtitle2">@string.Format(Strings.ArchivesCount, archives.Archives.Count)</MudText>
+                    @if (canBrowse)
+                    {
+                        <form method="get" action="@SearchAction" class="ml-4">
+                            <MudTextField T="string" name="q" Placeholder="@Strings.ArchivesSearchContents" Adornment="Adornment.Start"
+                                          AdornmentIcon="@Icons.Material.Filled.ManageSearch" IconSize="Size.Small" Class="mt-0"
+                                          Style="max-width: 18rem" aria-label="@Strings.ArchivesSearchContents" />
+                        </form>
+                    }
+                    <MudSpacer />
+                    @if (chosen.Count > 0)
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Filled.Delete" Class="mr-3"
+                                   OnClick="DeleteChosenAsync">@string.Format(Strings.ArchivesDeleteChosen, chosen.Count)</MudButton>
+                    }
+                    <MudTextField @bind-Value="search" Placeholder="@Strings.ArchivesSearch" Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Small" Immediate="true" Clearable="true"
+                                  Class="mt-0" Style="max-width: 20rem" aria-label="@Strings.ArchivesSearch" />
+                </ToolBarContent>
+                <HeaderContent>
+                    <MudTh>@Strings.ArchiveName</MudTh>
+                    <MudTh>@Strings.ArchiveCreated</MudTh>
+                    <MudTh>@Strings.ArchiveComputer</MudTh>
+                    <MudTh>@Strings.ArchiveDuration</MudTh>
+                    <MudTh>@Strings.ArchiveOriginal</MudTh>
+                    <MudTh>@Strings.ArchiveCompressed</MudTh>
+                    <MudTh>@Strings.ArchiveAdded</MudTh>
+                    <MudTh>@Strings.ArchiveFiles</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@Strings.ArchiveName">
+                        @if (canBrowse)
+                        {
+                            <MudLink Href="@ArchiveLink(context.BorgId)" Class="text-break">@context.Name</MudLink>
+                        }
+                        else
+                        {
+                            <span class="text-break">@context.Name</span>
+                        }
+                        @if (context.Comment is { } comment)
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@comment</MudText>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveCreated">@Formats.When(context.Start)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveComputer">@Computer(context)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveDuration">@(context.DurationSeconds is { } d ? Formats.Duration(d) : "–")</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveOriginal">@SizeOf(context.OriginalBytes)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveCompressed">@SizeOf(context.CompressedBytes)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveAdded">@SizeOf(context.AddedBytes)</MudTd>
+                    <MudTd DataLabel="@Strings.ArchiveFiles">@(context.Files?.ToString("N0", CultureInfo.CurrentCulture) ?? "–")</MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2">@Strings.ArchivesNoMatch</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager HideRowsPerPage="true" />
+                </PagerContent>
+            </MudTable>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">@Strings.ArchivesSizesHint</MudText>
+        }
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    /// <summary>The server has the passphrase: it reads the list itself, and "Refresh" asks it to now.</summary>
+    [Parameter]
+    public bool ServerReads { get; set; }
+
+    private RepositoryArchives? archives;
+    private string? search;
+    private bool refreshing;
+    private bool canBrowse;
+    private HashSet<ArchiveItem> chosen = [];
+
+    /// <summary>Called when archives were chosen for deleting (the maintenance card shows the job).</summary>
+    [Parameter]
+    public EventCallback ArchivesDeleting { get; set; }
+
+    private string SearchAction => $"repositories/{RepositoryId}/search";
+
+    private string ArchiveLink(string borgId) => $"repositories/{RepositoryId}/archives/{borgId}";
+
+    protected override async Task OnParametersSetAsync() => await ReloadAsync();
+
+    /// <summary>Shows the list as stored now (e.g. after the passphrase was stored or removed).</summary>
+    public async Task ReloadAsync()
+    {
+        archives = await Dispatcher.QueryAsync(new GetRepositoryArchivesQuery(ActingUserId, RepositoryId))
+            ?? new RepositoryArchives(null, null, null, []);
+        canBrowse = archives.ReadByServer && await Dispatcher.QueryAsync(new CanReadArchiveContentsQuery(ActingUserId, RepositoryId));
+        StateHasChanged();
+    }
+
+    private async Task DeleteChosenAsync()
+    {
+        var names = string.Join(", ", chosen.Select(a => a.Name).Take(10)) + (chosen.Count > 10 ? ", …" : string.Empty);
+        if (await DialogService.ShowMessageBoxAsync(Strings.ArchivesDeleteTitle, string.Format(Strings.ArchivesDeleteConfirm, chosen.Count, names),
+                yesText: Strings.ArchivesDeleteTitle, cancelText: Strings.Cancel) != true)
+        {
+            return;
+        }
+
+        var result = await Dispatcher.SendAsync(new DeleteArchivesCommand(ActingUserId, RepositoryId, [.. chosen.Select(a => a.BorgId)]));
+        foreach (var error in result.Errors)
+        {
+            Snackbar.Add(error, Severity.Error);
+        }
+
+        if (result.Succeeded)
+        {
+            Snackbar.Add(Strings.ArchivesDeleteQueued, Severity.Success);
+            chosen = [];
+            await ArchivesDeleting.InvokeAsync();
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        refreshing = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new ReadRepositoryArchivesCommand(ActingUserId, RepositoryId));
+            switch (result.Outcome)
+            {
+                case ServerReadOutcome.Read:
+                    await ReloadAsync();
+                    break;
+                case ServerReadOutcome.Busy:
+                    Snackbar.Add(result.Message ?? Strings.ErrorServerReadBusy, Severity.Info);
+                    break;
+                default:
+                    Snackbar.Add(result.Message ?? Strings.ErrorServerReadNotAvailable, Severity.Error);
+                    break;
+            }
+        }
+        finally
+        {
+            refreshing = false;
+        }
+    }
+
+    private bool Matches(ArchiveItem archive) =>
+        string.IsNullOrWhiteSpace(search)
+        || archive.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+        || archive.Hostname?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true
+        || archive.Comment?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true;
+
+    private static string Reporter(RepositoryArchives list) => (list.ReportedBy, list.By) switch
+    {
+        ({ } user, { } by) when by != user => $"{by} ({user})",
+        (_, { } by) => by,
+        ({ } user, null) => user,
+        _ => "?",
+    };
+
+    private static string Computer(ArchiveItem archive) => (archive.Hostname, archive.Username) switch
+    {
+        ({ } host, { } user) => $"{user}@{host}",
+        ({ } host, null) => host,
+        _ => "–",
+    };
+
+    private static string SizeOf(long? bytes) => bytes is { } value ? ByteSize.Format(value) : "–";
+}

@@ -81,4 +81,21 @@ public interface IStorageTexts
 
     /// <summary>{0}: the reason.</summary>
     string ExternalCheckFailed { get; }
+
+    string ServerReadWrongPassphrase { get; }
+
+    string ServerReadKeyMissing { get; }
+
+    string ServerReadKeyFileInvalid { get; }
+
+    string ServerReadNotARepository { get; }
+
+    string ServerReadBusy { get; }
+
+    string ServerReadNotAvailable { get; }
+
+    string ServerReadKeyUnreadable { get; }
+
+    /// <summary>{0}: what borg said.</summary>
+    string ServerReadFailed { get; }
 }

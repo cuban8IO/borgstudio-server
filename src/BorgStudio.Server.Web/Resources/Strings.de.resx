@@ -1716,4 +1716,589 @@
   <data name="UpdatesSwitchToStable" xml:space="preserve">
     <value>Zurück zu den Releases: „update --channel stable“ im Container (die Datenbank wird vorher gesichert).</value>
   </data>
+  <data name="SettingsShowParticipants" xml:space="preserve">
+    <value>Apps zeigen, wer ein Repository noch nutzt</value>
+  </data>
+  <data name="SettingsShowParticipantsHint" xml:space="preserve">
+    <value>Gekoppelte Apps und API-Token sehen die anderen Benutzer eines Repositorys und den letzten Zugriff. Aus: Sie sehen nur ihren eigenen Zugriff. Repositories können es auch einzeln abschalten. Gespeichert wird mit dem Knopf darunter.</value>
+  </data>
+  <data name="RepositoryShowParticipants" xml:space="preserve">
+    <value>Apps dürfen zeigen, wer dieses Repository nutzt und wann zuletzt zugegriffen wurde</value>
+  </data>
+  <data name="TlsSha256" xml:space="preserve">
+    <value>SHA-256-Fingerabdruck</value>
+  </data>
+  <data name="ArchivesTitle" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="ArchivesNotReported" xml:space="preserve">
+    <value>Noch keine Archivliste gemeldet. Der Server kann das Repository nicht selbst lesen: Die BorgStudio-App schickt die Liste mit der nächsten Sicherung oder wenn du dort die Archive öffnest.</value>
+  </data>
+  <data name="ArchivesReported" xml:space="preserve">
+    <value>So wie die BorgStudio-App sie aufgelistet hat – gemeldet {0} von {1}. Der Server kann das Repository nicht selbst lesen; seitdem erstellte oder gelöschte Archive fehlen also.</value>
+  </data>
+  <data name="ArchivesNone" xml:space="preserve">
+    <value>Das Repository hat keine Archive.</value>
+  </data>
+  <data name="ArchivesCount" xml:space="preserve">
+    <value>{0:N0} Archive</value>
+  </data>
+  <data name="ArchivesSearch" xml:space="preserve">
+    <value>Name, Rechner oder Kommentar suchen</value>
+  </data>
+  <data name="ArchivesNoMatch" xml:space="preserve">
+    <value>Kein Archiv passt zur Suche.</value>
+  </data>
+  <data name="ArchivesSizesHint" xml:space="preserve">
+    <value>Größen, Dauer und Dateien sind für Archive bekannt, die die App erstellt oder mit Details angezeigt hat. „Neu“ ist, was ein Archiv beim Erstellen zum Repository hinzugefügt hat.</value>
+  </data>
+  <data name="ArchiveName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ArchiveCreated" xml:space="preserve">
+    <value>Erstellt</value>
+  </data>
+  <data name="ArchiveComputer" xml:space="preserve">
+    <value>Rechner</value>
+  </data>
+  <data name="ArchiveDuration" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="ArchiveOriginal" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="ArchiveCompressed" xml:space="preserve">
+    <value>Komprimiert</value>
+  </data>
+  <data name="ArchiveAdded" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="ArchiveFiles" xml:space="preserve">
+    <value>Dateien</value>
+  </data>
+  <data name="ErrorServerReadWrongPassphrase" xml:space="preserve">
+    <value>Die Passphrase öffnet das Repository nicht.</value>
+  </data>
+  <data name="ErrorServerReadKeyMissing" xml:space="preserve">
+    <value>Das Repository hat seinen Schlüssel außerhalb (keyfile-Modus): Füge den Schlüssel ein, den „borg key export“ schreibt.</value>
+  </data>
+  <data name="ErrorServerReadKeyFileInvalid" xml:space="preserve">
+    <value>Das ist kein borg-Schlüssel: Er beginnt mit „BORG_KEY“, so wie „borg key export“ ihn schreibt.</value>
+  </data>
+  <data name="ErrorServerReadNotARepository" xml:space="preserve">
+    <value>Es gibt noch kein borg-Repository: Sichere zuerst einmal hinein.</value>
+  </data>
+  <data name="ErrorServerReadBusy" xml:space="preserve">
+    <value>Das Repository wird gerade benutzt (eine Sicherung oder eine andere borg-Verbindung). Der Server liest es, sobald das vorbei ist.</value>
+  </data>
+  <data name="ErrorServerReadNotAvailable" xml:space="preserve">
+    <value>Nur ein Server unter Linux kann Repositories selbst lesen.</value>
+  </data>
+  <data name="ErrorServerReadKeyUnreadable" xml:space="preserve">
+    <value>Die hinterlegte Passphrase lässt sich nicht mehr entschlüsseln (der Schlüsselring des Servers in data/keys hat sich geändert). Hinterlege sie neu.</value>
+  </data>
+  <data name="ErrorServerReadFailed" xml:space="preserve">
+    <value>borg konnte das Repository nicht lesen: {0}</value>
+  </data>
+  <data name="ServerReadTitle" xml:space="preserve">
+    <value>Server liest mit</value>
+  </data>
+  <data name="ServerReadOn" xml:space="preserve">
+    <value>An</value>
+  </data>
+  <data name="ServerReadOff" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="ServerReadIntro" xml:space="preserve">
+    <value>Mit der Passphrase des Repositorys liest der Server die Archive selbst: Die Liste ist nach jeder Sicherung aktuell, auch bei borg ohne die BorgStudio-App. Ohne sie kennt der Server nur, was die Apps melden.</value>
+  </data>
+  <data name="ServerReadSince" xml:space="preserve">
+    <value>An seit {0} (hinterlegt von {1})</value>
+  </data>
+  <data name="ServerReadLastRead" xml:space="preserve">
+    <value>zuletzt gelesen {0}</value>
+  </data>
+  <data name="ServerReadLastError" xml:space="preserve">
+    <value>Letztes Lesen fehlgeschlagen: {0}</value>
+  </data>
+  <data name="ServerReadTurnOn" xml:space="preserve">
+    <value>Passphrase hinterlegen</value>
+  </data>
+  <data name="ServerReadChange" xml:space="preserve">
+    <value>Passphrase ändern</value>
+  </data>
+  <data name="ServerReadTurnOff" xml:space="preserve">
+    <value>Passphrase löschen</value>
+  </data>
+  <data name="ServerReadTurnOffConfirm" xml:space="preserve">
+    <value>Hinterlegte Passphrase löschen? Der Server liest das Repository dann nicht mehr; die Archivliste kommt wieder von den Apps.</value>
+  </data>
+  <data name="ServerReadStored" xml:space="preserve">
+    <value>Der Server liest das Repository jetzt mit.</value>
+  </data>
+  <data name="ServerReadRemoved" xml:space="preserve">
+    <value>Die Passphrase ist gelöscht.</value>
+  </data>
+  <data name="ServerReadWarning" xml:space="preserve">
+    <value>Mit der Passphrase kann der Server alle Sicherungen in diesem Repository lesen – und ebenso jeder, der den Server oder seinen Datenordner übernimmt.</value>
+  </data>
+  <data name="ServerReadPassphrase" xml:space="preserve">
+    <value>Passphrase</value>
+  </data>
+  <data name="ServerReadPassphraseHint" xml:space="preserve">
+    <value>Bei einem unverschlüsselten Repository leer lassen.</value>
+  </data>
+  <data name="ServerReadKeyFile" xml:space="preserve">
+    <value>Schlüssel (nur keyfile-Repositories)</value>
+  </data>
+  <data name="ServerReadKeyFileHint" xml:space="preserve">
+    <value>Nur wenn der Schlüssel nicht im Repository liegt: der Text, den „borg key export“ schreibt (in BorgStudio: Einstellungen exportieren mit den borg-Schlüsseln).</value>
+  </data>
+  <data name="ServerReadUnderstood" xml:space="preserve">
+    <value>Mir ist klar, dass der Server die Sicherungen dieses Repositorys lesen kann.</value>
+  </data>
+  <data name="ServerReadChecking" xml:space="preserve">
+    <value>Der Server liest das Repository, um die Passphrase zu prüfen …</value>
+  </data>
+  <data name="ServerReadStore" xml:space="preserve">
+    <value>Hinterlegen</value>
+  </data>
+  <data name="ArchivesRefresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="ArchivesReadByServer" xml:space="preserve">
+    <value>Vom Server selbst gelesen {0}.</value>
+  </data>
+  <data name="BrowseNotAllowed" xml:space="preserve">
+    <value>Du kannst nicht in dieses Archiv schauen: Das können nur der Besitzer des Repositorys, Admins und Benutzer mit vollem Zugriff – und nur, solange der Server die Passphrase des Repositorys hat.</value>
+  </data>
+  <data name="BrowseArchiveOf" xml:space="preserve">
+    <value>Archiv von {0}, erstellt {1}</value>
+  </data>
+  <data name="BrowseIndexing" xml:space="preserve">
+    <value>Der Server liest gerade, was in diesem Archiv steckt. Bei großen Archiven dauert das ein paar Minuten; die Seite geht von selbst weiter.</value>
+  </data>
+  <data name="BrowseIndexingItems" xml:space="preserve">
+    <value>{0:N0} Einträge bisher gelesen …</value>
+  </data>
+  <data name="BrowseIndexingWaiting" xml:space="preserve">
+    <value>Wartet, bis es dran ist …</value>
+  </data>
+  <data name="BrowseSearch" xml:space="preserve">
+    <value>Namen in diesem Archiv suchen</value>
+  </data>
+  <data name="BrowseSearchResults" xml:space="preserve">
+    <value>{0:N0} gefunden für „{1}“</value>
+  </data>
+  <data name="BrowseNoHits" xml:space="preserve">
+    <value>Nichts gefunden.</value>
+  </data>
+  <data name="BrowseMoreHits" xml:space="preserve">
+    <value>Nur die ersten 500 werden gezeigt; such genauer.</value>
+  </data>
+  <data name="BrowseSelected" xml:space="preserve">
+    <value>{0:N0} ausgewählt</value>
+  </data>
+  <data name="BrowseItems" xml:space="preserve">
+    <value>{0:N0} Einträge</value>
+  </data>
+  <data name="BrowseDownloadSelectionZip" xml:space="preserve">
+    <value>Auswahl herunterladen (ZIP)</value>
+  </data>
+  <data name="BrowseDownloadFolderZip" xml:space="preserve">
+    <value>Ordner herunterladen (ZIP)</value>
+  </data>
+  <data name="BrowseDownloadTarGz" xml:space="preserve">
+    <value>als tar.gz</value>
+  </data>
+  <data name="BrowseDownloadFile" xml:space="preserve">
+    <value>Herunterladen</value>
+  </data>
+  <data name="BrowseModified" xml:space="preserve">
+    <value>Geändert</value>
+  </data>
+  <data name="BrowseEmpty" xml:space="preserve">
+    <value>Dieser Ordner ist leer.</value>
+  </data>
+  <data name="BrowseTop" xml:space="preserve">
+    <value>Archiv</value>
+  </data>
+  <data name="SearchTitle" xml:space="preserve">
+    <value>Archive durchsuchen</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Datei- oder Ordnername</value>
+  </data>
+  <data name="SearchSubmit" xml:space="preserve">
+    <value>Suchen</value>
+  </data>
+  <data name="SearchPartlyIndexed" xml:space="preserve">
+    <value>Der Server hat bisher {0} von {1} Archiven gelesen; die Suche findet nur, was in diesen steckt.</value>
+  </data>
+  <data name="SearchPath" xml:space="preserve">
+    <value>Pfad</value>
+  </data>
+  <data name="SearchInArchives" xml:space="preserve">
+    <value>Im Archiv</value>
+  </data>
+  <data name="SearchMoreArchives" xml:space="preserve">
+    <value>und {0} weiteren, zurück bis {1}</value>
+  </data>
+  <data name="ArchivesSearchContents" xml:space="preserve">
+    <value>Dateien in allen Archiven suchen</value>
+  </data>
+  <data name="ReasonCheckFailed" xml:space="preserve">
+    <value>Die letzte Prüfung hat Probleme gefunden</value>
+  </data>
+  <data name="ErrorMaintenanceInterval" xml:space="preserve">
+    <value>Abstände sind 1 bis 365 Tage.</value>
+  </data>
+  <data name="ErrorMaintenanceWindow" xml:space="preserve">
+    <value>Stunden sind 0 bis 23.</value>
+  </data>
+  <data name="ErrorMaintenanceRule" xml:space="preserve">
+    <value>Die Regel für {0} behält nichts (oder zu viel): Gib mindestens eine Zahl zwischen 1 und 10.000 an.</value>
+  </data>
+  <data name="ErrorMaintenanceRuleDuplicate" xml:space="preserve">
+    <value>Zwei Regeln betreffen dieselben Archive: Gib jedes Präfix nur einmal an.</value>
+  </data>
+  <data name="ErrorMaintenanceNoRules" xml:space="preserve">
+    <value>Das Repository hat noch keine Aufräumregeln: Lege sie unter „Zeitplan und Regeln“ fest.</value>
+  </data>
+  <data name="ErrorMaintenanceNoArchives" xml:space="preserve">
+    <value>Kein Archiv ausgewählt (oder sie sind schon weg).</value>
+  </data>
+  <data name="MaintenanceTitle" xml:space="preserve">
+    <value>Wartung am Server</value>
+  </data>
+  <data name="MaintenanceLastCheck" xml:space="preserve">
+    <value>Letzte Prüfung {0}: {1}</value>
+  </data>
+  <data name="MaintenanceConfigure" xml:space="preserve">
+    <value>Zeitplan und Regeln</value>
+  </data>
+  <data name="MaintenanceNeedsPassphrase" xml:space="preserve">
+    <value>Der Server kann das Repository nur prüfen und aufräumen, solange er seine Passphrase hat („Server liest mit“).</value>
+  </data>
+  <data name="MaintenanceRunningSince" xml:space="preserve">
+    <value>läuft seit {0}</value>
+  </data>
+  <data name="MaintenanceWaiting" xml:space="preserve">
+    <value>wartet, bis niemand das Repository benutzt</value>
+  </data>
+  <data name="MaintenanceQueued" xml:space="preserve">
+    <value>startet gleich</value>
+  </data>
+  <data name="MaintenanceBackupsWait" xml:space="preserve">
+    <value>Sicherungen, die jetzt starten, warten, bis sie fertig ist; BorgStudio zeigt an, dass sie warten.</value>
+  </data>
+  <data name="MaintenanceCheckNow" xml:space="preserve">
+    <value>Jetzt prüfen</value>
+  </data>
+  <data name="MaintenanceVerifyNow" xml:space="preserve">
+    <value>Mit allen Daten prüfen</value>
+  </data>
+  <data name="MaintenancePruneNow" xml:space="preserve">
+    <value>Jetzt aufräumen</value>
+  </data>
+  <data name="MaintenanceCompactNow" xml:space="preserve">
+    <value>Jetzt kompaktieren</value>
+  </data>
+  <data name="MaintenanceWhen" xml:space="preserve">
+    <value>Wann</value>
+  </data>
+  <data name="MaintenanceWhat" xml:space="preserve">
+    <value>Was</value>
+  </data>
+  <data name="MaintenanceResult" xml:space="preserve">
+    <value>Ergebnis</value>
+  </data>
+  <data name="MaintenanceBy" xml:space="preserve">
+    <value>Gestartet von</value>
+  </data>
+  <data name="MaintenanceBySchedule" xml:space="preserve">
+    <value>Zeitplan</value>
+  </data>
+  <data name="MaintenanceSaved" xml:space="preserve">
+    <value>Zeitplan und Regeln gespeichert.</value>
+  </data>
+  <data name="MaintenanceCheckEvery" xml:space="preserve">
+    <value>Prüfung alle {0} Tage</value>
+  </data>
+  <data name="MaintenanceNoCheck" xml:space="preserve">
+    <value>Keine geplante Prüfung</value>
+  </data>
+  <data name="MaintenanceVerifyEvery" xml:space="preserve">
+    <value>alle Daten alle {0} Tage</value>
+  </data>
+  <data name="MaintenancePruneRules" xml:space="preserve">
+    <value>täglich aufräumen mit {0} Regel(n)</value>
+  </data>
+  <data name="MaintenanceNoPrune" xml:space="preserve">
+    <value>keine Aufräumregeln</value>
+  </data>
+  <data name="MaintenanceWindow" xml:space="preserve">
+    <value>nur von {0}:00 bis {1}:00 Uhr</value>
+  </data>
+  <data name="MaintenanceKindCheck" xml:space="preserve">
+    <value>Prüfung</value>
+  </data>
+  <data name="MaintenanceKindVerify" xml:space="preserve">
+    <value>Prüfung mit allen Daten</value>
+  </data>
+  <data name="MaintenanceKindPrune" xml:space="preserve">
+    <value>Aufräumen</value>
+  </data>
+  <data name="MaintenanceKindDelete" xml:space="preserve">
+    <value>Archive löschen</value>
+  </data>
+  <data name="MaintenanceKindCompact" xml:space="preserve">
+    <value>Kompaktieren</value>
+  </data>
+  <data name="MaintenanceCheckSection" xml:space="preserve">
+    <value>Prüfungen</value>
+  </data>
+  <data name="MaintenanceCheckSwitch" xml:space="preserve">
+    <value>Regelmäßig prüfen (borg check)</value>
+  </data>
+  <data name="MaintenanceVerifySwitch" xml:space="preserve">
+    <value>Regelmäßig alle Daten prüfen (--verify-data)</value>
+  </data>
+  <data name="MaintenanceEveryDays" xml:space="preserve">
+    <value>alle … Tage</value>
+  </data>
+  <data name="MaintenanceVerifyHint" xml:space="preserve">
+    <value>Die Prüfung aller Daten liest und entschlüsselt jeden Teil jedes Archivs: Sie dauert lange, und Sicherungen warten so lange.</value>
+  </data>
+  <data name="MaintenanceWindowSwitch" xml:space="preserve">
+    <value>Geplante Arbeiten nur in einem Zeitfenster starten</value>
+  </data>
+  <data name="MaintenanceFromHour" xml:space="preserve">
+    <value>von (Stunde)</value>
+  </data>
+  <data name="MaintenanceToHour" xml:space="preserve">
+    <value>bis (Stunde)</value>
+  </data>
+  <data name="MaintenanceWindowHint" xml:space="preserve">
+    <value>Serverzeit. Was läuft, läuft über das Ende hinaus; Sicherungen, die währenddessen starten, warten.</value>
+  </data>
+  <data name="MaintenancePruneSection" xml:space="preserve">
+    <value>Aufräumregeln</value>
+  </data>
+  <data name="MaintenancePruneHint" xml:space="preserve">
+    <value>Jede Regel betrifft die Archive, deren Name mit ihrem Präfix beginnt (leer: alle). Der Server räumt damit täglich auf und behält Checkpoints. Die eigenen Regeln der Apps laufen weiter wie bisher.</value>
+  </data>
+  <data name="MaintenancePrefix" xml:space="preserve">
+    <value>Name beginnt mit</value>
+  </data>
+  <data name="MaintenancePrefixHint" xml:space="preserve">
+    <value>z. B. laptop-</value>
+  </data>
+  <data name="MaintenanceKeepLast" xml:space="preserve">
+    <value>letzte</value>
+  </data>
+  <data name="MaintenanceKeepDaily" xml:space="preserve">
+    <value>täglich</value>
+  </data>
+  <data name="MaintenanceKeepWeekly" xml:space="preserve">
+    <value>wöchentlich</value>
+  </data>
+  <data name="MaintenanceKeepMonthly" xml:space="preserve">
+    <value>monatlich</value>
+  </data>
+  <data name="MaintenanceKeepYearly" xml:space="preserve">
+    <value>jährlich</value>
+  </data>
+  <data name="MaintenanceKeepWithin" xml:space="preserve">
+    <value>alle der letzten … Tage</value>
+  </data>
+  <data name="MaintenanceRemoveRule" xml:space="preserve">
+    <value>Regel entfernen</value>
+  </data>
+  <data name="MaintenanceAddRule" xml:space="preserve">
+    <value>Regel hinzufügen</value>
+  </data>
+  <data name="MaintenancePreview" xml:space="preserve">
+    <value>Vorschau</value>
+  </data>
+  <data name="MaintenancePreviewSummary" xml:space="preserve">
+    <value>{0} behalten, {1} gelöscht</value>
+  </data>
+  <data name="MaintenanceKept" xml:space="preserve">
+    <value>behalten ({0})</value>
+  </data>
+  <data name="MaintenancePruned" xml:space="preserve">
+    <value>gelöscht</value>
+  </data>
+  <data name="MaintenanceCompactAfter" xml:space="preserve">
+    <value>Nach dem Löschen von Archiven den Platz freigeben (compact; auch nach dem Aufräumen einer App)</value>
+  </data>
+  <data name="MaintenanceWaitingFor" xml:space="preserve">
+    <value>wartet auf die Verbindung von {0}</value>
+  </data>
+  <data name="MaintenanceRestarted" xml:space="preserve">
+    <value>Der Server wurde neu gestartet, während sie lief.</value>
+  </data>
+  <data name="MaintenanceArchivesDeleted" xml:space="preserve">
+    <value>{0} Archiv(e) gelöscht</value>
+  </data>
+  <data name="MaintenanceSpaceFreed" xml:space="preserve">
+    <value>{0} freigegeben</value>
+  </data>
+  <data name="MaintenanceCheckOk" xml:space="preserve">
+    <value>Keine Probleme gefunden.</value>
+  </data>
+  <data name="ArchivesDeleteChosen" xml:space="preserve">
+    <value>{0} löschen</value>
+  </data>
+  <data name="ArchivesDeleteTitle" xml:space="preserve">
+    <value>Archive löschen</value>
+  </data>
+  <data name="ArchivesDeleteConfirm" xml:space="preserve">
+    <value>{0} Archiv(e) endgültig löschen? {1}</value>
+  </data>
+  <data name="ArchivesDeleteQueued" xml:space="preserve">
+    <value>Der Server löscht sie gleich (siehe Wartung).</value>
+  </data>
+  <data name="ErrorMountNotAvailable" xml:space="preserve">
+    <value>Einhängen ist auf diesem Server nicht eingerichtet (install.sh --with-shares und FUSE).</value>
+  </data>
+  <data name="ErrorSmbNotAvailable" xml:space="preserve">
+    <value>SMB-Freigaben sind auf diesem Server nicht eingerichtet (install.sh --with-shares).</value>
+  </data>
+  <data name="ErrorMountFailed" xml:space="preserve">
+    <value>Das hat nicht geklappt: {0}</value>
+  </data>
+  <data name="ErrorArchiveUnknown" xml:space="preserve">
+    <value>Das Archiv gibt es nicht mehr (vielleicht wurde aufgeräumt).</value>
+  </data>
+  <data name="ErrorSmbPasswordInvalid" xml:space="preserve">
+    <value>Das SMB-Passwort braucht 8 bis 128 Zeichen.</value>
+  </data>
+  <data name="ErrorMountIdleInvalid" xml:space="preserve">
+    <value>Zwischen 5 und 1440 Minuten.</value>
+  </data>
+  <data name="MaintenanceWaitingForMount" xml:space="preserve">
+    <value>wartet, bis das Repository ausgehängt ist</value>
+  </data>
+  <data name="MountsTitle" xml:space="preserve">
+    <value>Einhängen und freigeben</value>
+  </data>
+  <data name="MountsNotInstalled" xml:space="preserve">
+    <value>Dieser Server kann noch keine Archive einhängen: Ein Admin installiert dafür den Freigabe-Helfer mit „install.sh --with-shares“.</value>
+  </data>
+  <data name="MountsIntro" xml:space="preserve">
+    <value>Eingehängt erscheinen die Archive des Repositorys als schreibgeschützte Ordner auf dem Server – per SMB im Explorer oder Finder. Sicherungen laufen weiter; Wartung wartet, bis ausgehängt ist.</value>
+  </data>
+  <data name="MountsWholeRepository" xml:space="preserve">
+    <value>Alle Archive</value>
+  </data>
+  <data name="MountsKeep" xml:space="preserve">
+    <value>Länger behalten</value>
+  </data>
+  <data name="MountsUnmount" xml:space="preserve">
+    <value>Aushängen</value>
+  </data>
+  <data name="MountsBy" xml:space="preserve">
+    <value>Eingehängt von {0} {1} · wird {2} ausgehängt, wenn ungenutzt</value>
+  </data>
+  <data name="MountsMountRepository" xml:space="preserve">
+    <value>Alle Archive einhängen</value>
+  </data>
+  <data name="MountsShareSmb" xml:space="preserve">
+    <value>Per SMB freigeben</value>
+  </data>
+  <data name="MountsNeedSmbPassword" xml:space="preserve">
+    <value>Für SMB-Freigaben brauchst du ein SMB-Passwort: Lege es auf deiner Kontoseite fest.</value>
+  </data>
+  <data name="MountsSmbHint" xml:space="preserve">
+    <value>Anmelden mit deinem BorgStudio-Benutzernamen und deinem SMB-Passwort.</value>
+  </data>
+  <data name="MountsMounted" xml:space="preserve">
+    <value>Eingehängt.</value>
+  </data>
+  <data name="MountsUnmounted" xml:space="preserve">
+    <value>Ausgehängt.</value>
+  </data>
+  <data name="MountsHelperMissing" xml:space="preserve">
+    <value>Der Freigabe-Helfer (Einhängen und SMB) ist nicht installiert. Auf dem Server:</value>
+  </data>
+  <data name="MountsHelperMountOk" xml:space="preserve">
+    <value>Einhängen funktioniert</value>
+  </data>
+  <data name="MountsHelperMountMissing" xml:space="preserve">
+    <value>Zum Einhängen fehlt FUSE oder borg</value>
+  </data>
+  <data name="MountsHelperSmbOk" xml:space="preserve">
+    <value>SMB-Freigaben funktionieren</value>
+  </data>
+  <data name="MountsHelperSmbMissing" xml:space="preserve">
+    <value>Samba ist nicht eingerichtet</value>
+  </data>
+  <data name="MountsIdleMinutes" xml:space="preserve">
+    <value>Aushängen nach (Minuten ungenutzt)</value>
+  </data>
+  <data name="MountsIdleHint" xml:space="preserve">
+    <value>Verbindungen zu einer SMB-Freigabe zählen als Nutzung.</value>
+  </data>
+  <data name="MountsIdleSaved" xml:space="preserve">
+    <value>Gespeichert.</value>
+  </data>
+  <data name="BrowseMount" xml:space="preserve">
+    <value>Dieses Archiv einhängen</value>
+  </data>
+  <data name="BrowseMountAndShare" xml:space="preserve">
+    <value>Dieses Archiv einhängen und freigeben</value>
+  </data>
+  <data name="SmbTitle" xml:space="preserve">
+    <value>SMB-Zugang</value>
+  </data>
+  <data name="SmbIntro" xml:space="preserve">
+    <value>Eingehängte Archive lassen sich per SMB freigeben. Samba kann dein Web-Passwort nicht verwenden: Lege hier eines für SMB fest und melde dich als „{0}“ an.</value>
+  </data>
+  <data name="SmbSetAt" xml:space="preserve">
+    <value>Festgelegt {0}</value>
+  </data>
+  <data name="SmbPassword" xml:space="preserve">
+    <value>SMB-Passwort</value>
+  </data>
+  <data name="SmbPasswordHint" xml:space="preserve">
+    <value>8 bis 128 Zeichen; am besten nicht dein Web-Passwort.</value>
+  </data>
+  <data name="SmbSet" xml:space="preserve">
+    <value>SMB-Passwort festlegen</value>
+  </data>
+  <data name="SmbChange" xml:space="preserve">
+    <value>SMB-Passwort ändern</value>
+  </data>
+  <data name="SmbRemove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="SmbSaved" xml:space="preserve">
+    <value>SMB-Passwort gespeichert.</value>
+  </data>
+  <data name="SmbRemoved" xml:space="preserve">
+    <value>SMB-Passwort entfernt.</value>
+  </data>
+  <data name="ErrorNfsNotAvailable" xml:space="preserve">
+    <value>Der NFS-Server läuft auf diesem Server nicht (in unprivilegierten Containern und Docker nicht möglich).</value>
+  </data>
+  <data name="ErrorNfsClientsInvalid" xml:space="preserve">
+    <value>Gib bis zu 20 Adressen, Netze (z. B. 192.168.1.0/24) oder Rechnernamen an, durch Leerzeichen getrennt.</value>
+  </data>
+  <data name="MountsNfsClients" xml:space="preserve">
+    <value>Per NFS freigeben für</value>
+  </data>
+  <data name="MountsNfsHint" xml:space="preserve">
+    <value>Adressen oder Netze; leer: kein NFS</value>
+  </data>
+  <data name="MountsNfsFor" xml:space="preserve">
+    <value>für {0}</value>
+  </data>
+  <data name="MountsHelperNfsOk" xml:space="preserve">
+    <value>NFS funktioniert</value>
+  </data>
+  <data name="MountsHelperNfsMissing" xml:space="preserve">
+    <value>kein NFS (nur in einer VM, einem privilegierten Container oder direkt auf dem Rechner)</value>
+  </data>
 </root>

@@ -1,0 +1,115 @@
+@using BorgStudio.Server.Application.Archives
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+@* Whether the server reads the repository itself (with a stored passphrase). Owners and
+   administrators turn it on and off; everyone else with access sees whether it is on. *@
+@if (reading is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <div class="d-flex align-center flex-wrap gap-2 mb-2">
+            <MudText Typo="Typo.h6" HtmlTag="h2">@Strings.ServerReadTitle</MudText>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(reading.Enabled ? Color.Warning : Color.Default)">
+                @(reading.Enabled ? Strings.ServerReadOn : Strings.ServerReadOff)
+            </MudChip>
+        </div>
+        @if (reading.Enabled)
+        {
+            <MudText Typo="Typo.body2">
+                @string.Format(Strings.ServerReadSince, Formats.When(reading.StoredAt), reading.StoredBy ?? "?")
+                @if (reading.LastReadAt is { } read)
+                {
+                    <span> · @string.Format(Strings.ServerReadLastRead, Formats.When(read))</span>
+                }
+            </MudText>
+            @if (reading.LastError is { } error)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@string.Format(Strings.ServerReadLastError, error)</MudAlert>
+            }
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">@Strings.ServerReadIntro</MudText>
+        }
+
+        @if (!reading.Available)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mt-2">@Strings.ErrorServerReadNotAvailable</MudText>
+        }
+        else if (reading.CanManage)
+        {
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Key" OnClick="StoreAsync">
+                    @(reading.Enabled ? Strings.ServerReadChange : Strings.ServerReadTurnOn)
+                </MudButton>
+                @if (reading.Enabled)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.KeyOff" OnClick="RemoveAsync">
+                        @Strings.ServerReadTurnOff
+                    </MudButton>
+                }
+            </div>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    /// <summary>Called after the passphrase was stored or removed (the archive list changes with it).</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private ServerReading? reading;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync() =>
+        reading = await Dispatcher.QueryAsync(new GetServerReadingQuery(ActingUserId, RepositoryId));
+
+    private async Task StoreAsync()
+    {
+        var parameters = new DialogParameters<RepositoryKeyDialog>
+        {
+            { d => d.ActingUserId, ActingUserId },
+            { d => d.RepositoryId, RepositoryId },
+        };
+        var dialog = await DialogService.ShowAsync<RepositoryKeyDialog>(Strings.ServerReadTitle, parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            Snackbar.Add(Strings.ServerReadStored, Severity.Success);
+            await LoadAsync();
+            await Changed.InvokeAsync();
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (await DialogService.ShowMessageBoxAsync(Strings.ServerReadTurnOff, Strings.ServerReadTurnOffConfirm,
+                yesText: Strings.ServerReadTurnOff, cancelText: Strings.Cancel) != true)
+        {
+            return;
+        }
+
+        var result = await Dispatcher.SendAsync(new RemoveRepositoryKeyCommand(ActingUserId, RepositoryId));
+        foreach (var error in result.Errors)
+        {
+            Snackbar.Add(error, Severity.Error);
+        }
+
+        if (result.Succeeded)
+        {
+            Snackbar.Add(Strings.ServerReadRemoved, Severity.Success);
+        }
+
+        await LoadAsync();
+        await Changed.InvokeAsync();
+    }
+}

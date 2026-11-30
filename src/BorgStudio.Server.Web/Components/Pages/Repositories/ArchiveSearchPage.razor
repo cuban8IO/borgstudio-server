@@ -1,0 +1,121 @@
+@page "/repositories/{Id:guid}/search"
+@using System.Security.Claims
+@using BorgStudio.Server.Application.Archives
+@using BorgStudio.Server.Web.Archives
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject NavigationManager Navigation
+
+@* Finds files and folders by name in all indexed archives of a repository, and in which archives
+   each version is. Only for owners, administrators and full shares. *@
+<AppPageTitle Title="@Strings.SearchTitle" />
+
+<MudBreadcrumbs Items="breadcrumbs" Class="px-0 pt-0" />
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Strings.SearchTitle</MudText>
+
+<MudPaper Outlined="true" Class="pa-4">
+    <form method="get" action="@($"repositories/{Id}/search")" class="d-flex gap-2 align-center mb-3">
+        <MudTextField @bind-Value="term" name="q" Placeholder="@Strings.SearchPlaceholder" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Small" Class="mt-0" AutoFocus="true" aria-label="@Strings.SearchPlaceholder" />
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@Strings.SearchSubmit</MudButton>
+    </form>
+
+    @if (searched && result is null)
+    {
+        <MudAlert Severity="Severity.Warning">@Strings.BrowseNotAllowed</MudAlert>
+    }
+    else if (result is not null)
+    {
+        @if (result.Indexed < result.Archives)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@string.Format(Strings.SearchPartlyIndexed, result.Indexed, result.Archives)</MudAlert>
+        }
+
+        <MudText Typo="Typo.subtitle2" Class="mb-2">@string.Format(Strings.BrowseSearchResults, result.Hits.Count, Q)</MudText>
+        @if (result.Hits.Count == 0)
+        {
+            <MudText Typo="Typo.body2">@Strings.BrowseNoHits</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Hover="true" Elevation="0">
+                <thead>
+                    <tr>
+                        <th>@Strings.SearchPath</th>
+                        <th>@Strings.ArchiveOriginal</th>
+                        <th>@Strings.BrowseModified</th>
+                        <th>@Strings.SearchInArchives</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var hit in result.Hits)
+                    {
+                        var newest = hit.Archives[0];
+                        <tr>
+                            <td>
+                                <MudIcon Icon="@ArchiveBrowserPage.IconOf(hit.Type)" Size="Size.Small" Class="mr-1" Style="vertical-align: middle" />
+                                <MudLink Href="@FolderLink(newest.BorgId, hit.Type == 'd' ? hit.Path : ArchiveBrowserPage.Parent(hit.Path))" Class="text-break">@hit.Path</MudLink>
+                            </td>
+                            <td>@(hit.Type == 'd' ? string.Empty : ByteSize.Format(hit.Size))</td>
+                            <td>@Formats.When(hit.ModifiedAt)</td>
+                            <td>
+                                @if (hit.Type is '-' or 'h')
+                                {
+                                    <MudLink Href="@DownloadEndpoints.Url(Id, newest.BorgId, DownloadEndpoints.File, [hit.Path])" title="@Strings.BrowseDownloadFile" download="">@newest.Name</MudLink>
+                                }
+                                else
+                                {
+                                    <span>@newest.Name</span>
+                                }
+                                @if (hit.Archives.Count > 1)
+                                {
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                                        @string.Format(Strings.SearchMoreArchives, hit.Archives.Count - 1, hit.Archives[^1].Name)
+                                    </MudText>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            @if (result.More)
+            {
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">@Strings.BrowseMoreHits</MudText>
+            }
+        }
+    }
+</MudPaper>
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Q { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private ContentSearch? result;
+    private string? term;
+    private bool searched;
+    private List<BreadcrumbItem> breadcrumbs = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var actingUserId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        term = Q;
+        searched = !string.IsNullOrWhiteSpace(Q);
+        result = searched ? await Dispatcher.QueryAsync(new SearchArchiveContentsQuery(actingUserId, Id, Q!)) : null;
+        breadcrumbs =
+        [
+            new BreadcrumbItem(Strings.NavRepositories, "repositories"),
+            new BreadcrumbItem(result?.RepositoryName ?? Strings.ArchivesTitle, $"repositories/{Id}"),
+            new BreadcrumbItem(Strings.SearchTitle, null, disabled: true),
+        ];
+    }
+
+    private string FolderLink(string borgId, string folder) =>
+        $"repositories/{Id}/archives/{borgId}" + (folder.Length == 0 ? string.Empty : "?folder=" + Uri.EscapeDataString(folder));
+}

@@ -7,6 +7,7 @@ using BorgStudio.Server.Infrastructure;
 using BorgStudio.Server.Infrastructure.Persistence;
 using BorgStudio.Server.Infrastructure.Ssh;
 using BorgStudio.Server.Web.Api;
+using BorgStudio.Server.Web.Archives;
 using BorgStudio.Server.Web.Authentication;
 using BorgStudio.Server.Web.Components;
 using BorgStudio.Server.Web.Hosting;
@@ -35,6 +36,12 @@ if (SshConsole.Handles(args))
     return await SshCommands.RunAsync(args);
 }
 
+// systemd runs this as root (installed with "install.sh --with-shares"): mounting and SMB shares for the server.
+if (args.Length > 0 && args[0] == BorgStudio.Server.Infrastructure.Shares.ShareHelper.Command)
+{
+    return await SharesHelperCommand.RunAsync(args);
+}
+
 // "BorgStudio.Server reset-admin [user name]" runs a console command instead of the server.
 var isResetAdmin = args.Length > 0 && args[0] == ResetAdminConsole.CommandName;
 
@@ -54,6 +61,8 @@ builder.Services.AddInfrastructure(builder.Configuration)
     .AddErrorDescriber<LocalizedIdentityErrorDescriber>();
 builder.Services.AddSingleton<IAccountTexts, AccountTexts>();
 builder.Services.AddSingleton<IStorageTexts, StorageTexts>();
+builder.Services.AddSingleton<BorgStudio.Server.Application.Maintenance.IMaintenanceTexts, MaintenanceTexts>();
+builder.Services.AddSingleton<BorgStudio.Server.Application.Shares.ISharesTexts, SharesTexts>();
 builder.Services.AddSingleton<RecoveryCodeFlash>();
 builder.Services.AddWebAuthentication(ServerPaths.FromConfiguration(builder.Configuration));
 
@@ -89,6 +98,7 @@ app.UseAntiforgery();
 app.MapStaticAssets().AllowAnonymous();
 app.MapAccountEndpoints();
 app.MapApiEndpoints();
+app.MapDownloadEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

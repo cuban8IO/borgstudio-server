@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
+using BorgStudio.Server.Application.Abstractions.Archives;
 using BorgStudio.Server.Application.Abstractions.Messaging;
+using BorgStudio.Server.Application.Abstractions.Settings;
 using BorgStudio.Server.Application.Storage;
 using BorgStudio.Server.Domain.Storage;
 
@@ -24,10 +26,23 @@ public sealed record RepositoryStats(
     StorageAllowance? OwnerQuota,
     RepositoryLastAccess? LastAccess,
     IReadOnlyList<RepositoryParticipant> Participants,
-    bool IsMoving)
+    bool IsMoving,
+    bool ParticipantsHidden = false,
+    bool ServerReads = false,
+    bool CanManageServerReading = false,
+    ServerCheck? LastServerCheck = null,
+    ServerMaintenanceRunning? MaintenanceRunning = null)
 {
     public string FullName => $"{OwnerName}/{Name}";
 }
+
+/// <summary>The server's last check of the repository.</summary>
+/// <param name="Outcome">"succeeded", "warnings" or "failed".</param>
+public sealed record ServerCheck(DateTimeOffset At, string Outcome, bool VerifiedData, string? Message);
+
+/// <summary>Maintenance the server runs on the repository right now (backups wait meanwhile).</summary>
+/// <param name="Kind">"check", "verifyData", "prune", "delete" or "compact".</param>
+public sealed record ServerMaintenanceRunning(string Kind, DateTimeOffset StartedAt, double? Progress);
 
 /// <param name="By">The paired app or key name that connected.</param>
 public sealed record RepositoryLastAccess(DateTimeOffset At, string UserName, string By);
@@ -43,7 +58,22 @@ public sealed record GetRepositoryStatsQuery(
     string? RequestHost,
     Guid? RepositoryId = null) : IQuery<IReadOnlyList<RepositoryStats>>;
 
-internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, SshEndpoints endpoints)
+/// <summary>How the interface names maintenance kinds and outcomes.</summary>
+public static class MaintenanceNames
+{
+    public static string KindName(Domain.Maintenance.MaintenanceKind kind) =>
+        kind == Domain.Maintenance.MaintenanceKind.VerifyData ? "verifyData" : kind.ToString().ToLowerInvariant();
+
+    public static string OutcomeName(Domain.Maintenance.MaintenanceOutcome outcome) => outcome.ToString().ToLowerInvariant();
+}
+
+internal sealed class GetRepositoryStatsQueryHandler(
+    StorageContext storage,
+    SshEndpoints endpoints,
+    IServerSettingsStore settings,
+    IArchiveListStore archives,
+    IBorgReader borg,
+    Abstractions.Maintenance.IMaintenanceStore maintenance)
     : IQueryHandler<GetRepositoryStatsQuery, IReadOnlyList<RepositoryStats>>
 {
     public async Task<IReadOnlyList<RepositoryStats>> HandleAsync(GetRepositoryStatsQuery query, CancellationToken cancellationToken)
@@ -54,12 +84,35 @@ internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, Ssh
         var datastores = await storage.DatastoresByIdAsync(cancellationToken);
         var policies = (await storage.Store.GetPoliciesAsync(cancellationToken)).ToDictionary(p => p.UserId);
         var endpoint = await endpoints.GetAsync(query.RequestHost, cancellationToken);
+        var serverShows = (await settings.GetAsync(cancellationToken)).ShowParticipantsInApps;
         var free = new Dictionary<Guid, long?>();
+        var reads = (await archives.GetKeysAsync(cancellationToken)).Select(k => k.RepositoryId).ToHashSet();
 
         string NameOf(string id) => users.TryGetValue(id, out var user) ? user.UserName : "?";
 
-        return all
+        var visible = all
             .Where(r => !r.IsDeleted && r.AccessFor(acting.Id) is not null && (query.RepositoryId is null || r.Id == query.RepositoryId))
+            .ToList();
+        var checks = new Dictionary<Guid, ServerCheck>();
+        var running = new Dictionary<Guid, ServerMaintenanceRunning>();
+        foreach (var repository in visible.Where(r => reads.Contains(r.Id)))
+        {
+            var last = await maintenance.GetLastFinishedAsync(repository.Id, cancellationToken);
+            var check = new[] { last.GetValueOrDefault(Domain.Maintenance.MaintenanceKind.Check), last.GetValueOrDefault(Domain.Maintenance.MaintenanceKind.VerifyData) }
+                .Where(r => r is { Outcome: not Domain.Maintenance.MaintenanceOutcome.Cancelled })
+                .MaxBy(r => r!.EndedAt);
+            if (check is { EndedAt: { } at, Outcome: { } outcome })
+            {
+                checks[repository.Id] = new ServerCheck(at, MaintenanceNames.OutcomeName(outcome), check.Kind == Domain.Maintenance.MaintenanceKind.VerifyData, check.Message);
+            }
+
+            if (await maintenance.GetRunningAsync(repository.Id, cancellationToken) is { StartedAt: { } started } now)
+            {
+                running[repository.Id] = new ServerMaintenanceRunning(MaintenanceNames.KindName(now.Kind), started, now.Progress);
+            }
+        }
+
+        return visible
             .OrderBy(r => RepositoryViews.OwnerName(r, users), StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .Select(r =>
@@ -81,6 +134,8 @@ internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, Ssh
                     .Select(s => new RepositoryParticipant(NameOf(s.UserId), s.Access, false))
                     .OrderBy(p => p.UserName, StringComparer.OrdinalIgnoreCase));
 
+                // Switched off on the server or for the repository: the app only learns its own access.
+                var hidden = !serverShows || !r.ShowParticipantsInApps;
                 return new RepositoryStats(
                     r.Id,
                     RepositoryViews.OwnerName(r, users),
@@ -94,9 +149,14 @@ internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, Ssh
                     datastore.Name,
                     freeBytes,
                     ownerQuota,
-                    r.LastAccessAt is { } at ? new RepositoryLastAccess(at, NameOf(r.LastAccessUserId ?? string.Empty), r.LastAccessBy ?? string.Empty) : null,
-                    participants,
-                    r.IsMoving);
+                    !hidden && r.LastAccessAt is { } at ? new RepositoryLastAccess(at, NameOf(r.LastAccessUserId ?? string.Empty), r.LastAccessBy ?? string.Empty) : null,
+                    hidden ? [] : participants,
+                    r.IsMoving,
+                    hidden,
+                    reads.Contains(r.Id),
+                    borg.IsAvailable && StorageContext.CanManage(acting, r),
+                    checks.GetValueOrDefault(r.Id),
+                    running.GetValueOrDefault(r.Id));
             })
             .ToList();
     }

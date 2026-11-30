@@ -18,6 +18,7 @@
 #               --status                 show the channel, the installed and the newest version
 #               --force                  install even if that version (or a newer one) is installed
 # Environment:  BORGSTUDIO_VERSION=0.1.0 install that release instead of the latest one
+#               BORGSTUDIO_WITH_SHARES=1 also set up mounting archives and SMB/NFS shares (kept by updates)
 set -euo pipefail
 
 REPOSITORY=cuban8IO/borgstudio-server
@@ -183,21 +184,26 @@ EOF
 }
 ((status_only)) || step "Setting up the command \"update\"" write_update_command
 
+# The version of a release from its checksum list (the archives are named after it). A plain download: GitHub's
+# API turns away addresses that asked too often without signing in (shared addresses, CI runners).
+release_version() {
+  curl -fsSL "$1" 2>> "$LOG" \
+    | grep -o "BorgStudio\.Server-.*-$rid\.tar\.gz" | head -n 1 \
+    | sed -e 's/^BorgStudio\.Server-//' -e "s/-$rid\.tar\.gz\$//" || true
+}
+
 if [[ -n "${BORGSTUDIO_VERSION:-}" ]]; then
   version="${BORGSTUDIO_VERSION#v}"
   tag="v$version"
   ok "Requested release: $version"
 elif [[ "$channel" == dev ]]; then
   # The development build is one pre-release, "dev", replaced with every change; its archives carry the version.
-  version=$(curl -fsSL "https://api.github.com/repos/$REPOSITORY/releases/tags/dev" 2>> "$LOG" \
-    | grep -o "\"name\": *\"BorgStudio\.Server-[^\"]*-$rid\.tar\.gz\"" | head -n 1 \
-    | sed -e 's/.*BorgStudio\.Server-//' -e "s/-$rid\.tar\.gz\"//" || true)
+  version=$(release_version "https://github.com/$REPOSITORY/releases/download/dev/SHA256SUMS")
   tag=dev
   [[ -n "$version" ]] || fail "Could not find the development build on GitHub"
   ok "Newest development build: $version"
 else
-  version=$(curl -fsSL "https://api.github.com/repos/$REPOSITORY/releases/latest" 2>> "$LOG" \
-    | grep -o '"tag_name": *"v[^"]*"' | head -n 1 | grep -o 'v[0-9][^"]*' | cut -c2- || true)
+  version=$(release_version "https://github.com/$REPOSITORY/releases/latest/download/SHA256SUMS")
   tag="v$version"
   [[ -n "$version" ]] || fail "Could not find the latest release on GitHub"
   ok "Latest release: $version"

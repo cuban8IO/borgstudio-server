@@ -1,0 +1,85 @@
+@using BorgStudio.Server.Application.Shares
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+
+@* The user's own password for the SMB shares of mounted archives (Samba cannot use the web password). *@
+@if (access is { Available: true })
+{
+    <MudPaper Outlined="true" Class="pa-4 h-100">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.SmbTitle</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">@string.Format(Strings.SmbIntro, access.LoginName)</MudText>
+        @if (access.SetAt is { } setAt)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">@string.Format(Strings.SmbSetAt, Formats.When(setAt))</MudText>
+        }
+        <FormErrors Errors="errors" />
+        <MudTextField @bind-Value="password" Label="@Strings.SmbPassword" InputType="InputType.Password" Variant="Variant.Outlined"
+                      Margin="Margin.Dense" autocomplete="new-password" HelperText="@Strings.SmbPasswordHint" />
+        <MudTextField @bind-Value="confirm" Label="@Strings.ConfirmPasswordLabel" InputType="InputType.Password" Variant="Variant.Outlined"
+                      Margin="Margin.Dense" Class="mt-2" autocomplete="new-password" />
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SetAsync" Disabled="busy || string.IsNullOrEmpty(password)">
+                @(access.HasPassword ? Strings.SmbChange : Strings.SmbSet)
+            </MudButton>
+            @if (access.HasPassword)
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="RemoveAsync" Disabled="busy">@Strings.SmbRemove</MudButton>
+            }
+        </div>
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    private SmbAccess? access;
+    private string? password;
+    private string? confirm;
+    private IReadOnlyList<string>? errors;
+    private bool busy;
+
+    protected override async Task OnParametersSetAsync() => access = await Dispatcher.QueryAsync(new GetSmbAccessQuery(ActingUserId));
+
+    private async Task SetAsync()
+    {
+        if (password != confirm)
+        {
+            errors = [Strings.ErrorPasswordsDoNotMatch];
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new SetSmbPasswordCommand(ActingUserId, password ?? string.Empty));
+            errors = result.Errors;
+            if (result.Succeeded)
+            {
+                password = confirm = null;
+                Snackbar.Add(Strings.SmbSaved, Severity.Success);
+                access = await Dispatcher.QueryAsync(new GetSmbAccessQuery(ActingUserId));
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        busy = true;
+        try
+        {
+            await Dispatcher.SendAsync(new RemoveSmbPasswordCommand(ActingUserId));
+            Snackbar.Add(Strings.SmbRemoved, Severity.Success);
+            access = await Dispatcher.QueryAsync(new GetSmbAccessQuery(ActingUserId));
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

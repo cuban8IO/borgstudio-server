@@ -99,7 +99,7 @@ jobs:
         run: |
           mv context/docker-amd64 context/amd64
           mv context/docker-arm64 context/arm64
-          cp deploy/docker/Dockerfile context/
+          cp deploy/docker/Dockerfile deploy/docker/docker-entrypoint.sh context/
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - uses: docker/setup-qemu-action@v3

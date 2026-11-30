@@ -122,12 +122,12 @@ jobs:
 
       - name: Build image
         run: |
-          cp deploy/docker/Dockerfile context/
+          cp deploy/docker/Dockerfile deploy/docker/docker-entrypoint.sh context/
           docker build --build-arg TARGETARCH=amd64 --build-arg VERSION=0.0.0-ci -t borgstudio-server:ci context
 
       - name: Start image
         run: |
-          docker run -d --name server -p 8080:8080 -p 2222:2222 borgstudio-server:ci
+          docker run -d --name server -p 8080:8080 -p 2222:2222             --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined borgstudio-server:ci
           for _ in $(seq 1 30); do
             if curl -fsS -o /dev/null http://localhost:8080/setup; then
               docker logs server | grep -q "setup code" && echo "Server answers and shows its setup code." && exit 0
@@ -136,6 +136,15 @@ jobs:
           done
           docker logs server
           exit 1
+
+      # Samba and the share helper run as root; the server itself as "app".
+      - name: Share helper and Samba
+        run: |
+          docker exec server test -S /run/borgstudio-server-shares/shares.sock
+          docker exec server sh -c 'grep -l -x smbd /proc/[0-9]*/comm > /dev/null'
+          server_pid=$(docker exec server sh -c 'for p in /proc/[0-9]*; do c=$(tr "\0" " " < "$p/cmdline" 2> /dev/null); case "$c" in "/app/BorgStudio.Server "*shares-helper*) ;; "/app/BorgStudio.Server"*) basename "$p" ;; esac; done' | head -n 1)
+          test -n "$server_pid"
+          test "$(docker exec server stat -c %U "/proc/$server_pid")" = app
 
       # The server starts its own sshd for borg inside the container.
       - name: SSH service for borg
@@ -166,9 +175,10 @@ jobs:
           # On real systems /opt belongs to root and only root writes to it; sshd insists on that.
           sudo chown root:root /opt && sudo chmod 755 /opt
           tar -xzf dist/*.tar.gz
-          sudo ./borgstudio-server/install.sh | tee install.log
+          sudo ./borgstudio-server/install.sh --with-shares | tee install.log
           grep -q "Setup code" install.log
           systemctl is-active --quiet borgstudio-server
+          systemctl is-active --quiet borgstudio-server-shares
           curl -fsSk -o /dev/null https://localhost:8443/setup
           test "$(sudo stat -c %a /opt/borgstudio-server/data)" = 700
 
@@ -210,6 +220,46 @@ jobs:
           export BORGSTUDIO_E2E_BORG=/opt/borgstudio-server/borg/borg.exe
           dotnet test source/tests/BorgStudio.Server.Tests --filter "FullyQualifiedName~EndToEnd" --logger "console;verbosity=normal"
 
+      # The share helper for real: as the service account, mount the repository the test above backed
+      # up (FUSE, as root), share it over SMB and read the file back with smbclient.
+      - name: Mount and share over SMB
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq smbclient > /dev/null
+          repo=$(sudo find /opt/borgstudio-server/data/repositories -mindepth 2 -maxdepth 2 -name e2e -type d | head -n 1)
+          test -n "$repo"
+          id=$(cat /proc/sys/kernel/random/uuid | tr -d -)
+          mount=/opt/borgstudio-server/data/mounts/$id
+          sudo runuser -u borgstudio -- mkdir -p "$mount"
+          helper() { printf '%s\n' "$1" | sudo runuser -u borgstudio -- python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect("/run/borgstudio-server-shares/shares.sock"); s.sendall(sys.stdin.buffer.read()); print(s.makefile().readline().strip())'; }
+          helper '{"op":"status"}' | tee status.json
+          grep -q '"mount":true' status.json && grep -q '"smb":true' status.json
+          helper "{\"op\":\"mount\",\"path\":\"$mount\",\"location\":\"$repo\",\"passphrase\":\"end-to-end\"}" | tee mount.json
+          ! grep -q '"error"' mount.json
+          sudo ls "$mount" | grep -q first
+          helper '{"op":"smb-password","name":"e2euser","password":"smb-e2e-pass"}' | tee password.json
+          ! grep -q '"error"' password.json
+          helper "{\"op\":\"share\",\"name\":\"e2e-share\",\"path\":\"$mount\",\"users\":[\"e2euser\"]}" | tee share.json
+          ! grep -q '"error"' share.json
+          path=$(sudo find "$mount/first" -name hello.txt | head -n 1 | sed "s|^$mount/||")
+          smbclient //localhost/e2e-share -U 'e2euser%smb-e2e-pass' -c "get \"$path\" fetched.txt"
+          grep -q "Hello from BorgStudio Server" fetched.txt
+          # Nobody else gets in.
+          ! smbclient //localhost/e2e-share -U 'e2euser%wrong-password' -c ls
+          # NFS, read only, for this machine only.
+          grep -q '"nfs":true' status.json
+          helper "{\"op\":\"nfs-export\",\"name\":\"$id\",\"path\":\"$mount\",\"clients\":[\"127.0.0.1\"]}" | tee export.json
+          ! grep -q '"error"' export.json
+          sudo mkdir -p /mnt/nfs-e2e
+          sudo mount -t nfs -o ro,vers=4 "127.0.0.1:$mount" /mnt/nfs-e2e
+          grep -q "Hello from BorgStudio Server" "/mnt/nfs-e2e/$path"
+          ! sudo touch "/mnt/nfs-e2e/first/new-file" 2> /dev/null
+          sudo umount /mnt/nfs-e2e
+          helper "{\"op\":\"nfs-unexport\",\"name\":\"$id\"}"
+          # Unmounting takes the files away.
+          helper "{\"op\":\"unshare\",\"name\":\"e2e-share\"}"
+          helper "{\"op\":\"unmount\",\"path\":\"$mount\"}"
+          test -z "$(sudo ls -A "$mount")"
+
       - name: Uninstall
         run: |
           sudo /opt/borgstudio-server/uninstall.sh
@@ -220,7 +270,9 @@ jobs:
 
       - name: Service log
         if: failure()
-        run: sudo journalctl -u borgstudio-server --no-pager | tail -50
+        run: |
+          sudo journalctl -u borgstudio-server --no-pager | tail -50
+          sudo journalctl -u borgstudio-server-shares --no-pager | tail -50
 
   # Installs the Windows archive as a Windows service and removes it again.
   install-windows:
@@ -310,7 +362,7 @@ jobs:
         run: |
           mv context/docker-amd64 context/amd64
           mv context/docker-arm64 context/arm64
-          cp deploy/docker/Dockerfile context/
+          cp deploy/docker/Dockerfile deploy/docker/docker-entrypoint.sh context/
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - uses: docker/setup-qemu-action@v3

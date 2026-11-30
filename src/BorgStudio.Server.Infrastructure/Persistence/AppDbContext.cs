@@ -1,5 +1,8 @@
 using BorgStudio.Server.Domain.Access;
+using BorgStudio.Server.Domain.Archives;
+using BorgStudio.Server.Domain.Maintenance;
 using BorgStudio.Server.Domain.Settings;
+using BorgStudio.Server.Domain.Shares;
 using BorgStudio.Server.Domain.Statistics;
 using BorgStudio.Server.Domain.Storage;
 using BorgStudio.Server.Domain.Users;
@@ -37,6 +40,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<StorageSample> StorageSamples => Set<StorageSample>();
 
     public DbSet<SystemSample> SystemSamples => Set<SystemSample>();
+
+    public DbSet<ReportedArchive> ReportedArchives => Set<ReportedArchive>();
+
+    public DbSet<ArchiveListState> ArchiveLists => Set<ArchiveListState>();
+
+    public DbSet<RepositoryKey> RepositoryKeys => Set<RepositoryKey>();
+
+    public DbSet<MaintenancePolicy> MaintenancePolicies => Set<MaintenancePolicy>();
+
+    public DbSet<MaintenanceRun> MaintenanceRuns => Set<MaintenanceRun>();
+
+    public DbSet<ArchiveMount> ArchiveMounts => Set<ArchiveMount>();
+
+    public DbSet<SmbAccount> SmbAccounts => Set<SmbAccount>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -195,6 +212,93 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             report.HasIndex(r => new { r.RepositoryId, r.StartedAt });
         });
 
+        builder.Entity<ReportedArchive>(archive =>
+        {
+            archive.ToTable("ReportedArchives");
+            archive.HasKey(a => a.Id);
+            archive.Property(a => a.BorgId).HasMaxLength(ReportedArchive.BorgIdLength).IsRequired();
+            archive.Property(a => a.Name).HasMaxLength(ReportedArchive.NameMaxLength).IsRequired();
+            archive.Property(a => a.Hostname).HasMaxLength(ReportedArchive.TextMaxLength);
+            archive.Property(a => a.Username).HasMaxLength(ReportedArchive.TextMaxLength);
+            archive.Property(a => a.Comment).HasMaxLength(ReportedArchive.CommentMaxLength);
+            archive.Property(a => a.Start).HasConversion(unixMilliseconds);
+            archive.HasIndex(a => new { a.RepositoryId, a.BorgId }).IsUnique();
+            archive.HasOne<BackupRepository>().WithMany().HasForeignKey(a => a.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ArchiveListState>(state =>
+        {
+            state.ToTable("ArchiveLists");
+            state.HasKey(s => s.RepositoryId);
+            state.Property(s => s.UserId).HasMaxLength(450).IsRequired();
+            state.Property(s => s.By).HasMaxLength(100);
+            state.Property(s => s.ReportedAt).HasConversion(unixMilliseconds);
+            state.HasOne<BackupRepository>().WithMany().HasForeignKey(s => s.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ArchiveMount>(mount =>
+        {
+            mount.ToTable("ArchiveMounts");
+            mount.HasKey(m => m.Id);
+            mount.Property(m => m.BorgId).HasMaxLength(ReportedArchive.BorgIdLength);
+            mount.Property(m => m.ArchiveName).HasMaxLength(ReportedArchive.NameMaxLength);
+            mount.Property(m => m.ShareName).HasMaxLength(ArchiveMount.ShareNameMaxLength);
+            mount.Property(m => m.NfsClients).HasMaxLength(ArchiveMount.NfsClientsMaxLength);
+            mount.Property(m => m.MountedByUserId).HasMaxLength(450).IsRequired();
+            mount.Property(m => m.MountedAt).HasConversion(unixMilliseconds);
+            mount.Property(m => m.ExpiresAt).HasConversion(unixMilliseconds);
+            mount.HasIndex(m => m.ShareName).IsUnique();
+            mount.HasOne<BackupRepository>().WithMany().HasForeignKey(m => m.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SmbAccount>(account =>
+        {
+            account.ToTable("SmbAccounts");
+            account.HasKey(a => a.UserId);
+            account.Property(a => a.UserId).HasMaxLength(450);
+            account.Property(a => a.SetAt).HasConversion(unixMilliseconds);
+            account.HasOne<ApplicationUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MaintenancePolicy>(policy =>
+        {
+            policy.ToTable("MaintenancePolicies");
+            policy.HasKey(p => p.RepositoryId);
+            policy.OwnsMany(p => p.PruneRules, rule => rule.ToJson());
+            policy.HasOne<BackupRepository>().WithMany().HasForeignKey(p => p.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MaintenanceRun>(run =>
+        {
+            run.ToTable("MaintenanceRuns");
+            run.HasKey(r => r.Id);
+            run.Property(r => r.Kind).HasConversion<int>();
+            run.Property(r => r.State).HasConversion<int>();
+            run.Property(r => r.Outcome).HasConversion<int?>();
+            run.Property(r => r.RequestedByUserId).HasMaxLength(450);
+            run.Property(r => r.Message).HasMaxLength(MaintenanceRun.MessageMaxLength);
+            run.Property(r => r.RequestedAt).HasConversion(unixMilliseconds);
+            run.Property(r => r.StartedAt).HasConversion(unixMilliseconds);
+            run.Property(r => r.EndedAt).HasConversion(unixMilliseconds);
+            run.Ignore(r => r.ArchiveIds);
+            run.Ignore(r => r.IsActive);
+            run.HasIndex(r => new { r.RepositoryId, r.RequestedAt });
+            run.HasIndex(r => r.State);
+            run.HasOne<BackupRepository>().WithMany().HasForeignKey(r => r.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RepositoryKey>(key =>
+        {
+            key.ToTable("RepositoryKeys");
+            key.HasKey(k => k.RepositoryId);
+            key.Property(k => k.ProtectedPassphrase).IsRequired();
+            key.Property(k => k.StoredByUserId).HasMaxLength(450).IsRequired();
+            key.Property(k => k.LastError).HasMaxLength(RepositoryKey.ErrorMaxLength);
+            key.Property(k => k.StoredAt).HasConversion(unixMilliseconds);
+            key.Property(k => k.LastReadAt).HasConversion(unixMilliseconds);
+            key.HasOne<BackupRepository>().WithMany().HasForeignKey(k => k.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<StorageSample>(sample =>
         {
             sample.ToTable("StorageSamples");
@@ -220,11 +324,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             settings.Property(s => s.ServerName).HasMaxLength(Domain.Settings.ServerSettings.MaxServerNameLength).IsRequired();
             settings.Property(s => s.PublicUrl).HasMaxLength(Domain.Settings.ServerSettings.MaxPublicUrlLength);
             settings.Property(s => s.SshPublicAddress).HasMaxLength(Domain.Settings.ServerSettings.MaxSshAddressLength);
+            settings.Property(s => s.MountIdleMinutes).HasDefaultValue(Domain.Settings.ServerSettings.DefaultMountIdleMinutes);
             settings.HasData(new
             {
                 Id = Domain.Settings.ServerSettings.SingletonId,
                 ServerName = Domain.Settings.ServerSettings.DefaultServerName,
                 CheckForUpdates = true,
+                ShowParticipantsInApps = true,
+                MountIdleMinutes = Domain.Settings.ServerSettings.DefaultMountIdleMinutes,
             });
         });
     }

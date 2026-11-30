@@ -125,8 +125,12 @@ public sealed record AddAppReportCommand(
     long? UniqueCompressedBytes,
     string? Message) : ICommand<AccountResult>;
 
-internal sealed class AddAppReportCommandHandler(StorageContext storage, IStatisticsStore statistics)
-    : ICommandHandler<AddAppReportCommand, AccountResult>
+internal sealed class AddAppReportCommandHandler(
+    StorageContext storage,
+    IStatisticsStore statistics,
+    Abstractions.Archives.IArchiveListStore archives,
+    Abstractions.Maintenance.IMaintenanceStore maintenance,
+    Maintenance.MaintenanceRunner runner) : ICommandHandler<AddAppReportCommand, AccountResult>
 {
     public async Task<AccountResult> HandleAsync(AddAppReportCommand command, CancellationToken cancellationToken)
     {
@@ -157,6 +161,17 @@ internal sealed class AddAppReportCommandHandler(StorageContext storage, IStatis
             command.UniqueCompressedBytes,
             command.Message));
         await statistics.SaveChangesAsync(cancellationToken);
+
+        // An app deleted archives: the server frees their space (it waits until the app has disconnected).
+        if (command.Kind == AppReportKind.Prune && command.Outcome == AppReportOutcome.Succeeded
+            && await archives.GetKeyAsync(repository.Id, cancellationToken) is not null
+            && (await maintenance.GetPolicyAsync(repository.Id, cancellationToken))?.CompactAfterDeleting != false
+            && await Maintenance.MaintenanceQueue.QueueAsync(maintenance, repository.Id, Domain.Maintenance.MaintenanceKind.Compact, acting.Id,
+                storage.Now, cancellationToken))
+        {
+            runner.Wake();
+        }
+
         return AccountResult.Success;
     }
 }
