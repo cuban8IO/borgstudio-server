@@ -20,6 +20,11 @@ public sealed class BorgReaderTests
             """);
         Assert.Equal(["nb-2", "nb-1"], listed.Select(a => a.Name));
         Assert.Equal(("bb22", "before the update", "nb", "me"), (listed[0].BorgId, listed[0].Comment, listed[0].Hostname, listed[0].Username));
+
+        // borg 1.2 lists whole seconds: archives of the same second keep borg's order (oldest first), reversed.
+        var sameSecond = BorgReader.ParseArchives(
+            """{"archives": [{"name": "a", "id": "1", "start": "2026-11-06T09:30:15"}, {"name": "b", "id": "2", "start": "2026-11-06T09:30:15"}]}""");
+        Assert.Equal(["b", "a"], sameSecond.Select(a => a.Name));
         Assert.Null(listed[1].Comment);
         Assert.Null(listed[0].OriginalBytes);
 

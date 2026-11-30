@@ -307,7 +307,9 @@ internal sealed partial class BorgReader(
             });
         }
 
-        return [.. archives.OrderByDescending(a => a.Start)];
+        // borg lists oldest first; borg 1.2 gives times to the second only, so equal times keep borg's order, reversed.
+        return [.. archives.Select((archive, index) => (archive, index))
+            .OrderByDescending(entry => entry.archive.Start).ThenByDescending(entry => entry.index).Select(entry => entry.archive)];
 
         static string? Text(JsonElement archive, string key) =>
             archive.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text
