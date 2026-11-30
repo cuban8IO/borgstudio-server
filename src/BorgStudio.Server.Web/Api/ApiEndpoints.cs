@@ -46,6 +46,8 @@ internal static class ApiEndpoints
         secured.MapGet("/repositories/{id:guid}", GetRepositoryAsync);
         secured.MapPut("/repositories/{id:guid}/ssh-key", SetSshKeyAsync);
         secured.MapPost("/repositories/{id:guid}/reports", AddReportAsync);
+        secured.MapPut("/repositories/{id:guid}/key", StoreKeyAsync);
+        secured.MapDelete("/repositories/{id:guid}/key", RemoveKeyAsync);
         secured.MapDelete("/device", UnpairAsync);
 
         // Unknown paths below /api answer in JSON too, not with the HTML page for "not found".
@@ -299,6 +301,32 @@ internal static class ApiEndpoints
     /// <summary>The most archives one report may list.</summary>
     public const int ReportArchiveListLimit = 100_000;
 
+    /// <param name="Passphrase">The repository's passphrase; empty for an unencrypted repository.</param>
+    /// <param name="KeyFile">For a keyfile repository: the key as <c>borg key export</c> writes it.</param>
+    public sealed record StoreKeyRequest(string? Passphrase, string? KeyFile);
+
+    /// <summary>
+    /// The owner (or an administrator) lets the server read the repository: the server checks the
+    /// passphrase by reading the archives, then keeps it encrypted.
+    /// </summary>
+    private static async Task<Results<NoContent, JsonHttpResult<ApiError>>> StoreKeyAsync(
+        Guid id, StoreKeyRequest request, IDispatcher dispatcher, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new StoreRepositoryKeyCommand(UserId(context.User), id, request.Passphrase, request.KeyFile));
+        return result.Succeeded
+            ? TypedResults.NoContent()
+            : TypedResults.Json(new ApiError("rejected", string.Join(" ", result.Errors)), statusCode: StatusCodes.Status422UnprocessableEntity);
+    }
+
+    /// <summary>The owner (or an administrator) takes the server's access back: the stored passphrase goes.</summary>
+    private static async Task<Results<NoContent, JsonHttpResult<ApiError>>> RemoveKeyAsync(Guid id, IDispatcher dispatcher, HttpContext context)
+    {
+        var result = await dispatcher.SendAsync(new RemoveRepositoryKeyCommand(UserId(context.User), id));
+        return result.Succeeded
+            ? TypedResults.NoContent()
+            : TypedResults.Json(new ApiError("rejected", string.Join(" ", result.Errors)), statusCode: StatusCodes.Status422UnprocessableEntity);
+    }
+
     /// <summary>The app ends its pairing (or a token revokes itself): its token and SSH keys go.</summary>
     private static async Task<NoContent> UnpairAsync(IDispatcher dispatcher, HttpContext context)
     {
@@ -324,7 +352,9 @@ internal static class ApiEndpoints
         LastAccessResponse? LastAccess,
         IReadOnlyList<ParticipantResponse> Participants,
         bool IsMoving,
-        bool ParticipantsHidden)
+        bool ParticipantsHidden,
+        bool ServerReads,
+        bool CanManageServerReading)
     {
         public static RepositoryResponse From(RepositoryStats stats) => new(
             stats.Id,
@@ -343,7 +373,9 @@ internal static class ApiEndpoints
             stats.LastAccess is { } a ? new LastAccessResponse(a.At, a.UserName, a.By) : null,
             [.. stats.Participants.Select(p => new ParticipantResponse(p.UserName, AccessName(p.Access), p.IsOwner))],
             stats.IsMoving,
-            stats.ParticipantsHidden);
+            stats.ParticipantsHidden,
+            stats.ServerReads,
+            stats.CanManageServerReading);
     }
 
     public sealed record OwnerQuotaResponse(long UsedBytes, long QuotaBytes);

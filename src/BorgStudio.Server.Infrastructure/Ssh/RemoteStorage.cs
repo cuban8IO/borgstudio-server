@@ -298,13 +298,24 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
     }
 
     /// <summary>The ssh command line that runs <paramref name="command"/> on the datastore with its key.</summary>
-    public IReadOnlyList<string> SshArguments(RemoteTarget target, IEnumerable<string> command)
+    public IReadOnlyList<string> SshArguments(RemoteTarget target, IEnumerable<string> command) =>
+    [
+        "-p", target.Port.ToString(CultureInfo.InvariantCulture),
+        .. SshOptions(target),
+        $"{target.UserName}@{target.Host}",
+        .. command,
+    ];
+
+    /// <summary>
+    /// ssh's options for the datastore (its key, its known host key, no user configuration), without port and
+    /// destination: for borg's BORG_RSH, which adds those from the repository's ssh:// address.
+    /// </summary>
+    public IReadOnlyList<string> SshOptions(RemoteTarget target)
     {
         WriteKnownHosts(target);
         return
         [
             "-F", NoConfig,
-            "-p", target.Port.ToString(CultureInfo.InvariantCulture),
             "-i", KeyFile(paths, target.DatastoreId),
             "-o", "IdentitiesOnly=yes",
             "-o", "BatchMode=yes",
@@ -312,8 +323,6 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
             "-o", $"UserKnownHostsFile={KnownHostsFile(target.DatastoreId)}",
             "-o", "ConnectTimeout=20",
             "-o", "ServerAliveInterval=30",
-            $"{target.UserName}@{target.Host}",
-            .. command,
         ];
     }
 

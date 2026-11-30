@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+using BorgStudio.Server.Application.Abstractions.Archives;
 using BorgStudio.Server.Application.Abstractions.Messaging;
 using BorgStudio.Server.Application.Abstractions.Settings;
 using BorgStudio.Server.Application.Storage;
@@ -26,7 +27,9 @@ public sealed record RepositoryStats(
     RepositoryLastAccess? LastAccess,
     IReadOnlyList<RepositoryParticipant> Participants,
     bool IsMoving,
-    bool ParticipantsHidden = false)
+    bool ParticipantsHidden = false,
+    bool ServerReads = false,
+    bool CanManageServerReading = false)
 {
     public string FullName => $"{OwnerName}/{Name}";
 }
@@ -45,7 +48,8 @@ public sealed record GetRepositoryStatsQuery(
     string? RequestHost,
     Guid? RepositoryId = null) : IQuery<IReadOnlyList<RepositoryStats>>;
 
-internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, SshEndpoints endpoints, IServerSettingsStore settings)
+internal sealed class GetRepositoryStatsQueryHandler(
+    StorageContext storage, SshEndpoints endpoints, IServerSettingsStore settings, IArchiveListStore archives, IBorgReader borg)
     : IQueryHandler<GetRepositoryStatsQuery, IReadOnlyList<RepositoryStats>>
 {
     public async Task<IReadOnlyList<RepositoryStats>> HandleAsync(GetRepositoryStatsQuery query, CancellationToken cancellationToken)
@@ -58,6 +62,7 @@ internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, Ssh
         var endpoint = await endpoints.GetAsync(query.RequestHost, cancellationToken);
         var serverShows = (await settings.GetAsync(cancellationToken)).ShowParticipantsInApps;
         var free = new Dictionary<Guid, long?>();
+        var reads = (await archives.GetKeysAsync(cancellationToken)).Select(k => k.RepositoryId).ToHashSet();
 
         string NameOf(string id) => users.TryGetValue(id, out var user) ? user.UserName : "?";
 
@@ -102,7 +107,9 @@ internal sealed class GetRepositoryStatsQueryHandler(StorageContext storage, Ssh
                     !hidden && r.LastAccessAt is { } at ? new RepositoryLastAccess(at, NameOf(r.LastAccessUserId ?? string.Empty), r.LastAccessBy ?? string.Empty) : null,
                     hidden ? [] : participants,
                     r.IsMoving,
-                    hidden);
+                    hidden,
+                    reads.Contains(r.Id),
+                    borg.IsAvailable && StorageContext.CanManage(acting, r));
             })
             .ToList();
     }

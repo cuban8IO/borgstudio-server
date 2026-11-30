@@ -1776,4 +1776,97 @@
   <data name="ArchiveFiles" xml:space="preserve">
     <value>Dateien</value>
   </data>
+  <data name="ErrorServerReadWrongPassphrase" xml:space="preserve">
+    <value>Die Passphrase öffnet das Repository nicht.</value>
+  </data>
+  <data name="ErrorServerReadKeyMissing" xml:space="preserve">
+    <value>Das Repository hat seinen Schlüssel außerhalb (keyfile-Modus): Füge den Schlüssel ein, den „borg key export“ schreibt.</value>
+  </data>
+  <data name="ErrorServerReadKeyFileInvalid" xml:space="preserve">
+    <value>Das ist kein borg-Schlüssel: Er beginnt mit „BORG_KEY“, so wie „borg key export“ ihn schreibt.</value>
+  </data>
+  <data name="ErrorServerReadNotARepository" xml:space="preserve">
+    <value>Es gibt noch kein borg-Repository: Sichere zuerst einmal hinein.</value>
+  </data>
+  <data name="ErrorServerReadBusy" xml:space="preserve">
+    <value>Das Repository wird gerade benutzt (eine Sicherung oder eine andere borg-Verbindung). Der Server liest es, sobald das vorbei ist.</value>
+  </data>
+  <data name="ErrorServerReadNotAvailable" xml:space="preserve">
+    <value>Nur ein Server unter Linux kann Repositories selbst lesen.</value>
+  </data>
+  <data name="ErrorServerReadKeyUnreadable" xml:space="preserve">
+    <value>Die hinterlegte Passphrase lässt sich nicht mehr entschlüsseln (der Schlüsselring des Servers in data/keys hat sich geändert). Hinterlege sie neu.</value>
+  </data>
+  <data name="ErrorServerReadFailed" xml:space="preserve">
+    <value>borg konnte das Repository nicht lesen: {0}</value>
+  </data>
+  <data name="ServerReadTitle" xml:space="preserve">
+    <value>Server liest mit</value>
+  </data>
+  <data name="ServerReadOn" xml:space="preserve">
+    <value>An</value>
+  </data>
+  <data name="ServerReadOff" xml:space="preserve">
+    <value>Aus</value>
+  </data>
+  <data name="ServerReadIntro" xml:space="preserve">
+    <value>Mit der Passphrase des Repositorys liest der Server die Archive selbst: Die Liste ist nach jeder Sicherung aktuell, auch bei borg ohne die BorgStudio-App. Ohne sie kennt der Server nur, was die Apps melden.</value>
+  </data>
+  <data name="ServerReadSince" xml:space="preserve">
+    <value>An seit {0} (hinterlegt von {1})</value>
+  </data>
+  <data name="ServerReadLastRead" xml:space="preserve">
+    <value>zuletzt gelesen {0}</value>
+  </data>
+  <data name="ServerReadLastError" xml:space="preserve">
+    <value>Letztes Lesen fehlgeschlagen: {0}</value>
+  </data>
+  <data name="ServerReadTurnOn" xml:space="preserve">
+    <value>Passphrase hinterlegen</value>
+  </data>
+  <data name="ServerReadChange" xml:space="preserve">
+    <value>Passphrase ändern</value>
+  </data>
+  <data name="ServerReadTurnOff" xml:space="preserve">
+    <value>Passphrase löschen</value>
+  </data>
+  <data name="ServerReadTurnOffConfirm" xml:space="preserve">
+    <value>Hinterlegte Passphrase löschen? Der Server liest das Repository dann nicht mehr; die Archivliste kommt wieder von den Apps.</value>
+  </data>
+  <data name="ServerReadStored" xml:space="preserve">
+    <value>Der Server liest das Repository jetzt mit.</value>
+  </data>
+  <data name="ServerReadRemoved" xml:space="preserve">
+    <value>Die Passphrase ist gelöscht.</value>
+  </data>
+  <data name="ServerReadWarning" xml:space="preserve">
+    <value>Mit der Passphrase kann der Server alle Sicherungen in diesem Repository lesen – und ebenso jeder, der den Server oder seinen Datenordner übernimmt.</value>
+  </data>
+  <data name="ServerReadPassphrase" xml:space="preserve">
+    <value>Passphrase</value>
+  </data>
+  <data name="ServerReadPassphraseHint" xml:space="preserve">
+    <value>Bei einem unverschlüsselten Repository leer lassen.</value>
+  </data>
+  <data name="ServerReadKeyFile" xml:space="preserve">
+    <value>Schlüssel (nur keyfile-Repositories)</value>
+  </data>
+  <data name="ServerReadKeyFileHint" xml:space="preserve">
+    <value>Nur wenn der Schlüssel nicht im Repository liegt: der Text, den „borg key export“ schreibt (in BorgStudio: Einstellungen exportieren mit den borg-Schlüsseln).</value>
+  </data>
+  <data name="ServerReadUnderstood" xml:space="preserve">
+    <value>Mir ist klar, dass der Server die Sicherungen dieses Repositorys lesen kann.</value>
+  </data>
+  <data name="ServerReadChecking" xml:space="preserve">
+    <value>Der Server liest das Repository, um die Passphrase zu prüfen …</value>
+  </data>
+  <data name="ServerReadStore" xml:space="preserve">
+    <value>Hinterlegen</value>
+  </data>
+  <data name="ArchivesRefresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="ArchivesReadByServer" xml:space="preserve">
+    <value>Vom Server selbst gelesen {0}.</value>
+  </data>
 </root>

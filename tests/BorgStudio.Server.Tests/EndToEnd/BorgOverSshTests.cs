@@ -94,6 +94,22 @@ public sealed class BorgOverSshTests : IDisposable
         Assert.Equal("e2e", stats.GetProperty("lastAccess").GetProperty("by").GetString());
         Assert.True(stats.GetProperty("usedBytes").GetInt64() > 0);
 
+        // The owner lets the server read the repository: it checks the passphrase with its own borg.
+        using (var wrong = await app.PutAsJsonAsync($"/api/v1/repositories/{id}/key", new { passphrase = "not-it" }))
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, wrong.StatusCode);
+        }
+
+        using (var stored = await app.PutAsJsonAsync($"/api/v1/repositories/{id}/key", new { passphrase = "end-to-end" }))
+        {
+            Assert.True(stored.StatusCode == HttpStatusCode.NoContent, await stored.Content.ReadAsStringAsync());
+        }
+
+        Assert.True((await JsonAsync(await app.GetAsync($"/api/v1/repositories/{id}"))).GetProperty("serverReads").GetBoolean());
+        page = await browser.GetAsync($"/repositories/{id}");
+        Assert.Contains("Read by the server itself", page.Text);
+        Assert.Contains("first", page.Text);
+
         // A key only opens its own repository; unknown keys do not get in.
         var other = await JsonAsync(await app.PostAsJsonAsync("/api/v1/repositories", new { name = "other" }));
         var otherUrl = repositoryUrl.Replace($"{id:N}", $"{other.GetProperty("id").GetGuid():N}", StringComparison.Ordinal);

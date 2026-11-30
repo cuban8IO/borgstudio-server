@@ -224,6 +224,9 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ReadByServer")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("ReportedAt")
                         .HasColumnType("INTEGER");
 
@@ -289,6 +292,38 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ReportedArchives", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.RepositoryKey", b =>
+                {
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("LastReadAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProtectedKeyFile")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProtectedPassphrase")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("StoredAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RepositoryId");
+
+                    b.ToTable("RepositoryKeys", (string)null);
                 });
 
             modelBuilder.Entity("BorgStudio.Server.Domain.Settings.ServerSettings", b =>
@@ -1009,6 +1044,15 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("BorgStudio.Server.Domain.Archives.ReportedArchive", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Archives.RepositoryKey", b =>
                 {
                     b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
                         .WithMany()

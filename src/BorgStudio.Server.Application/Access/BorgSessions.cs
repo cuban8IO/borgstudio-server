@@ -1,4 +1,5 @@
 using BorgStudio.Server.Application.Abstractions.Access;
+using BorgStudio.Server.Application.Abstractions.Archives;
 using BorgStudio.Server.Application.Abstractions.Messaging;
 using BorgStudio.Server.Application.Abstractions.Statistics;
 using BorgStudio.Server.Application.Abstractions.Storage;
@@ -37,8 +38,12 @@ internal sealed class OpenBorgSessionCommandHandler(
     StorageContext storage,
     IAccessStore access,
     IProcessInfo processes,
+    IRepositoryGate gate,
     ILogger<OpenBorgSessionCommandHandler> logger) : ICommandHandler<OpenBorgSessionCommand, BorgSessionPlan>
 {
+    /// <summary>How long a client waits while the server reads the repository itself (that is quick).</summary>
+    public static readonly TimeSpan ServerReadingWait = TimeSpan.FromMinutes(2);
+
     // The client sees these through borg ("Remote: …"); the server's language is not known there.
     public async Task<BorgSessionPlan> HandleAsync(OpenBorgSessionCommand command, CancellationToken cancellationToken)
     {
@@ -86,6 +91,9 @@ internal sealed class OpenBorgSessionCommandHandler(
             ?? throw new InvalidOperationException("The repository's datastore does not exist.");
         var quota = await QuotaAsync(repository, cancellationToken);
 
+        // Registered while holding the gate: the server never starts reading while a connection is about to begin,
+        // and a connection waits until the server is done (else borg's lock would refuse one of them).
+        await using var entered = await gate.EnterAsync(repository.Id, ServerReadingWait, cancellationToken);
         await RemoveDeadSessionsAsync(access, processes, repository.Id, cancellationToken);
         var by = device?.Name ?? key.Name;
         var session = RepositorySession.Start(repository.Id, key.Id, command.ProcessId, storage.Now, user.Id, by, repository.UsedBytes);

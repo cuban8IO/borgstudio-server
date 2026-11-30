@@ -100,7 +100,7 @@ public sealed record ArchiveFacts(string BorgId, string Name, DateTimeOffset Sta
     public long? Files { get; init; }
 }
 
-/// <summary>When and by whom a repository's archive list was last reported.</summary>
+/// <summary>When and by whom a repository's archive list was last reported – or that the server read it itself.</summary>
 public sealed class ArchiveListState
 {
     private ArchiveListState()
@@ -111,10 +111,14 @@ public sealed class ArchiveListState
 
     public DateTimeOffset ReportedAt { get; private set; }
 
+    /// <summary>Whose app reported the list; empty when the server read it itself.</summary>
     public string UserId { get; private set; } = string.Empty;
 
     /// <summary>The paired app that reported, if it was one.</summary>
     public string? By { get; private set; }
+
+    /// <summary>The server read the list itself with the stored passphrase (see <see cref="RepositoryKey"/>).</summary>
+    public bool ReadByServer { get; private set; }
 
     public static ArchiveListState Create(Guid repositoryId, DateTimeOffset reportedAt, string userId, string? by) => new()
     {
@@ -124,10 +128,26 @@ public sealed class ArchiveListState
         By = by,
     };
 
+    public static ArchiveListState CreateReadByServer(Guid repositoryId, DateTimeOffset readAt) => new()
+    {
+        RepositoryId = repositoryId,
+        ReportedAt = readAt,
+        ReadByServer = true,
+    };
+
     public void Reported(DateTimeOffset reportedAt, string userId, string? by)
     {
         ReportedAt = reportedAt;
         UserId = userId;
         By = by;
+        ReadByServer = false;
+    }
+
+    public void ReadByTheServer(DateTimeOffset readAt)
+    {
+        ReportedAt = readAt;
+        UserId = string.Empty;
+        By = null;
+        ReadByServer = true;
     }
 }
