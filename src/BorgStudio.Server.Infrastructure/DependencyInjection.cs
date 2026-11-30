@@ -61,11 +61,15 @@ public static class DependencyInjection
         services.AddSingleton<IBorgReader>(provider => provider.GetRequiredService<BorgReader>());
         services.AddSingleton<IBorgMaintenance>(provider => provider.GetRequiredService<BorgReader>());
         services.AddScoped<IMaintenanceStore, MaintenanceStore>();
+        services.AddScoped<BorgStudio.Server.Application.Abstractions.Shares.IMountStore, MountStore>();
+        services.AddSingleton<BorgStudio.Server.Application.Abstractions.Shares.IMountFolders, MountFolders>();
         services.AddSingleton<IRepositoryGate, RepositoryGate>();
         services.AddSingleton<IArchiveIndex, ArchiveIndex>();
+        services.AddSingleton<BorgStudio.Server.Application.Abstractions.Shares.IShareHelper, Shares.ShareHelperClient>();
         services.AddSingleton<IRepositoryKeyProtector, RepositoryKeyProtector>();
         services.AddHostedService<ServerReadingWorker>();
         services.AddHostedService<MaintenanceWorker>();
+        services.AddHostedService<Shares.MountWorker>();
         services.AddSingleton<SystemMetrics>();
         services.AddHostedService<SystemMetricsWorker>();
         services.AddSingleton<IProcessInfo, ProcessInfo>();

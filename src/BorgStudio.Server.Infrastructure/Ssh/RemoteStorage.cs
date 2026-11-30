@@ -385,7 +385,10 @@ internal sealed class RemoteStorage(IOptions<SshOptions> options, ServerPaths pa
         File.WriteAllText(file, $"{host} {target.HostKey}\n");
     }
 
-    private string KnownHostsFile(Guid datastoreId) => Path.Combine(Folder(paths, datastoreId), "known_hosts");
+    private string KnownHostsFile(Guid datastoreId) => KnownHostsFile(paths, datastoreId);
+
+    /// <summary>The host keys ssh trusts for the datastore (written when it was added).</summary>
+    public static string KnownHostsFile(ServerPaths paths, Guid datastoreId) => Path.Combine(Folder(paths, datastoreId), "known_hosts");
 
     private static string NoConfig => OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
 

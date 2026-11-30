@@ -370,7 +370,11 @@ internal static class MaintenanceQueue
 /// each when no client uses its repository (else it waits). Returns the repositories whose archives
 /// changed (to be read again).
 /// </summary>
-public sealed record RunMaintenanceCommand : ICommand<IReadOnlyList<Guid>>;
+public sealed record RunMaintenanceCommand : ICommand<IReadOnlyList<Guid>>
+{
+    /// <summary>What a waiting job's message says when the repository is mounted (the page puts it into words).</summary>
+    public const string WaitingForMount = "@mounted";
+}
 
 internal sealed class RunMaintenanceCommandHandler(
     StorageContext storage,
@@ -386,6 +390,7 @@ internal sealed class RunMaintenanceCommandHandler(
     MaintenanceRunner runner,
     IMaintenanceTexts texts,
     TimeProvider timeProvider,
+    Abstractions.Shares.IMountStore mounts,
     ILogger<RunMaintenanceCommandHandler> logger) : ICommandHandler<RunMaintenanceCommand, IReadOnlyList<Guid>>
 {
     /// <summary>The server's name in the statistics (as an app's computer name would be).</summary>
@@ -480,6 +485,18 @@ internal sealed class RunMaintenanceCommandHandler(
         await using var entered = await gate.EnterAsync(repository.Id, TimeSpan.Zero, cancellationToken);
         if (entered is null || repository.IsMoving)
         {
+            return false;
+        }
+
+        // A mount reads the repository without the lock: changing it underneath would break what it shows.
+        if ((await mounts.GetMountsAsync(repository.Id, cancellationToken)).Count > 0)
+        {
+            if (run.State != MaintenanceState.Waiting || run.Message != RunMaintenanceCommand.WaitingForMount)
+            {
+                run.Wait(RunMaintenanceCommand.WaitingForMount);
+                await maintenance.SaveChangesAsync(cancellationToken);
+            }
+
             return false;
         }
 

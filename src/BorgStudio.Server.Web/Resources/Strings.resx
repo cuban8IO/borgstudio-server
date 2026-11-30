@@ -2160,4 +2160,124 @@
   <data name="ArchivesDeleteQueued" xml:space="preserve">
     <value>The server deletes them shortly (see maintenance).</value>
   </data>
+  <data name="ErrorMountNotAvailable" xml:space="preserve">
+    <value>Mounting is not set up on this server (install.sh --with-shares, and FUSE).</value>
+  </data>
+  <data name="ErrorSmbNotAvailable" xml:space="preserve">
+    <value>SMB shares are not set up on this server (install.sh --with-shares).</value>
+  </data>
+  <data name="ErrorMountFailed" xml:space="preserve">
+    <value>That did not work: {0}</value>
+  </data>
+  <data name="ErrorArchiveUnknown" xml:space="preserve">
+    <value>The archive is gone (it may have been pruned).</value>
+  </data>
+  <data name="ErrorSmbPasswordInvalid" xml:space="preserve">
+    <value>The SMB password needs 8 to 128 characters.</value>
+  </data>
+  <data name="ErrorMountIdleInvalid" xml:space="preserve">
+    <value>Between 5 and 1440 minutes.</value>
+  </data>
+  <data name="MaintenanceWaitingForMount" xml:space="preserve">
+    <value>waits until the repository is unmounted</value>
+  </data>
+  <data name="MountsTitle" xml:space="preserve">
+    <value>Mount and share</value>
+  </data>
+  <data name="MountsNotInstalled" xml:space="preserve">
+    <value>This server cannot mount archives yet: an administrator installs the share helper with “install.sh --with-shares”.</value>
+  </data>
+  <data name="MountsIntro" xml:space="preserve">
+    <value>Mounted, the repository's archives show as read-only folders on the server – over SMB in Explorer or Finder. Backups go on meanwhile; maintenance waits until it is unmounted.</value>
+  </data>
+  <data name="MountsWholeRepository" xml:space="preserve">
+    <value>All archives</value>
+  </data>
+  <data name="MountsKeep" xml:space="preserve">
+    <value>Keep longer</value>
+  </data>
+  <data name="MountsUnmount" xml:space="preserve">
+    <value>Unmount</value>
+  </data>
+  <data name="MountsBy" xml:space="preserve">
+    <value>Mounted by {0} {1} · unmounted {2} unless used</value>
+  </data>
+  <data name="MountsMountRepository" xml:space="preserve">
+    <value>Mount all archives</value>
+  </data>
+  <data name="MountsShareSmb" xml:space="preserve">
+    <value>Share over SMB</value>
+  </data>
+  <data name="MountsNeedSmbPassword" xml:space="preserve">
+    <value>To open SMB shares you need an SMB password: set it on your account page.</value>
+  </data>
+  <data name="MountsSmbHint" xml:space="preserve">
+    <value>Log in with your BorgStudio user name and your SMB password.</value>
+  </data>
+  <data name="MountsMounted" xml:space="preserve">
+    <value>Mounted.</value>
+  </data>
+  <data name="MountsUnmounted" xml:space="preserve">
+    <value>Unmounted.</value>
+  </data>
+  <data name="MountsHelperMissing" xml:space="preserve">
+    <value>The share helper (mounting and SMB) is not installed. On the server:</value>
+  </data>
+  <data name="MountsHelperMountOk" xml:space="preserve">
+    <value>Mounting works</value>
+  </data>
+  <data name="MountsHelperMountMissing" xml:space="preserve">
+    <value>Mounting is missing FUSE or borg</value>
+  </data>
+  <data name="MountsHelperSmbOk" xml:space="preserve">
+    <value>SMB shares work</value>
+  </data>
+  <data name="MountsHelperSmbMissing" xml:space="preserve">
+    <value>Samba is not set up</value>
+  </data>
+  <data name="MountsIdleMinutes" xml:space="preserve">
+    <value>Unmount after (minutes unused)</value>
+  </data>
+  <data name="MountsIdleHint" xml:space="preserve">
+    <value>Connections to an SMB share count as use.</value>
+  </data>
+  <data name="MountsIdleSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="BrowseMount" xml:space="preserve">
+    <value>Mount this archive</value>
+  </data>
+  <data name="BrowseMountAndShare" xml:space="preserve">
+    <value>Mount and share this archive</value>
+  </data>
+  <data name="SmbTitle" xml:space="preserve">
+    <value>SMB access</value>
+  </data>
+  <data name="SmbIntro" xml:space="preserve">
+    <value>Mounted archives can be shared over SMB. Samba cannot use your web password: set one for SMB here and log in as “{0}”.</value>
+  </data>
+  <data name="SmbSetAt" xml:space="preserve">
+    <value>Set {0}</value>
+  </data>
+  <data name="SmbPassword" xml:space="preserve">
+    <value>SMB password</value>
+  </data>
+  <data name="SmbPasswordHint" xml:space="preserve">
+    <value>8 to 128 characters; best not your web password.</value>
+  </data>
+  <data name="SmbSet" xml:space="preserve">
+    <value>Set SMB password</value>
+  </data>
+  <data name="SmbChange" xml:space="preserve">
+    <value>Change SMB password</value>
+  </data>
+  <data name="SmbRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="SmbSaved" xml:space="preserve">
+    <value>SMB password saved.</value>
+  </data>
+  <data name="SmbRemoved" xml:space="preserve">
+    <value>SMB password removed.</value>
+  </data>
 </root>

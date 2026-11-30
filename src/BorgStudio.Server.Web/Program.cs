@@ -36,6 +36,12 @@ if (SshConsole.Handles(args))
     return await SshCommands.RunAsync(args);
 }
 
+// systemd runs this as root (installed with "install.sh --with-shares"): mounting and SMB shares for the server.
+if (args.Length > 0 && args[0] == BorgStudio.Server.Infrastructure.Shares.ShareHelper.Command)
+{
+    return await SharesHelperCommand.RunAsync(args);
+}
+
 // "BorgStudio.Server reset-admin [user name]" runs a console command instead of the server.
 var isResetAdmin = args.Length > 0 && args[0] == ResetAdminConsole.CommandName;
 
@@ -56,6 +62,7 @@ builder.Services.AddInfrastructure(builder.Configuration)
 builder.Services.AddSingleton<IAccountTexts, AccountTexts>();
 builder.Services.AddSingleton<IStorageTexts, StorageTexts>();
 builder.Services.AddSingleton<BorgStudio.Server.Application.Maintenance.IMaintenanceTexts, MaintenanceTexts>();
+builder.Services.AddSingleton<BorgStudio.Server.Application.Shares.ISharesTexts, SharesTexts>();
 builder.Services.AddSingleton<RecoveryCodeFlash>();
 builder.Services.AddWebAuthentication(ServerPaths.FromConfiguration(builder.Configuration));
 

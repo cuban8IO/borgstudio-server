@@ -6,8 +6,10 @@
 @using BorgStudio.Server.Application.Archives
 @using BorgStudio.Server.Web.Archives
 @using BorgStudio.Server.Web.Localization
+@using BorgStudio.Server.Application.Shares
 @inject IDispatcher Dispatcher
 @inject NavigationManager Navigation
+@inject ISnackbar Snackbar
 
 @* Inside one archive: its folders as the server indexed them, search by name, and downloads (a file
    as it is, a folder or a selection as ZIP or tar.gz). Only for owners, administrators and full shares. *@
@@ -26,7 +28,16 @@ else if (folder is null)
 else
 {
     <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true" Class="text-break">@folder.ArchiveName</MudText>
-    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">@string.Format(Strings.BrowseArchiveOf, folder.RepositoryName, Formats.When(folder.Start))</MudText>
+    <div class="d-flex flex-wrap align-center gap-2 mb-4">
+        <MudText Typo="Typo.body2" Class="mud-text-secondary">@string.Format(Strings.BrowseArchiveOf, folder.RepositoryName, Formats.When(folder.Start))</MudText>
+        <MudSpacer />
+        @if (mounts is { MountAvailable: true })
+        {
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.DriveFolderUpload" OnClick="MountAsync" Disabled="mounting">
+                @(mounts.SmbAvailable ? Strings.BrowseMountAndShare : Strings.BrowseMount)
+            </MudButton>
+        }
+    </div>
 
     @if (folder.Entries is null)
     {
@@ -161,6 +172,8 @@ else
     private string? term;
     private bool loaded;
     private bool polling;
+    private bool mounting;
+    private RepositoryMounts? mounts;
     private List<BreadcrumbItem> breadcrumbs = [];
 
     protected override async Task OnParametersSetAsync()
@@ -173,6 +186,7 @@ else
     private async Task LoadAsync()
     {
         folder = await Dispatcher.QueryAsync(new GetArchiveFolderQuery(actingUserId, Id, BorgId, Folder ?? string.Empty));
+        mounts ??= await Dispatcher.QueryAsync(new GetMountsQuery(actingUserId, Id));
         loaded = true;
         breadcrumbs =
         [
@@ -240,6 +254,30 @@ else
 
     private string DownloadUrl(string format) =>
         DownloadEndpoints.Url(Id, BorgId, format, selected.Count > 0 ? selected : folder!.Folder.Length > 0 ? [folder.Folder] : []);
+
+    /// <summary>Mounts this archive (shared over SMB where Samba is set up); the repository page shows where.</summary>
+    private async Task MountAsync()
+    {
+        mounting = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new MountArchiveCommand(actingUserId, Id, BorgId, mounts!.SmbAvailable));
+            foreach (var error in result.Errors)
+            {
+                Snackbar.Add(error, Severity.Error);
+            }
+
+            if (result.Succeeded)
+            {
+                Snackbar.Add(Strings.MountsMounted, Severity.Success);
+                Navigation.NavigateTo($"repositories/{Id}");
+            }
+        }
+        finally
+        {
+            mounting = false;
+        }
+    }
 
     private void Toggle(string path, bool on)
     {

@@ -51,6 +51,9 @@ public sealed class TestServer : WebApplicationFactory<Program>
     /// <summary>The server's own borg (reading repositories with a stored passphrase), without borg.</summary>
     public FakeBorgReader Borg { get; } = new();
 
+    /// <summary>Mounting and SMB shares, without root.</summary>
+    public FakeShareHelper Shares { get; } = new();
+
     public string SetupCode => Services.GetRequiredService<ISetupCodeStore>().Current
         ?? throw new InvalidOperationException("Setup is already done.");
 
@@ -94,10 +97,11 @@ public sealed class TestServer : WebApplicationFactory<Program>
             services.AddSingleton<ISshService>(Ssh);
             services.AddSingleton<IRemoteStorage>(Remote);
             services.AddSingleton<IBorgReader>(Borg);
+            services.AddSingleton<BorgStudio.Server.Application.Abstractions.Shares.IShareHelper>(Shares);
             services.AddSingleton<BorgStudio.Server.Application.Abstractions.Maintenance.IBorgMaintenance>(Borg);
 
             // Tests run the storage work (measuring, trash, moves) themselves, at the moment they choose.
-            foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker" or "MaintenanceWorker").ToList())
+            foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker" or "MaintenanceWorker" or "MountWorker").ToList())
             {
                 services.Remove(worker);
             }

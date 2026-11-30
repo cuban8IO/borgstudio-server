@@ -59,6 +59,13 @@ public sealed class ServerSettings
         PublicUrl = normalized;
     }
 
+    /// <summary>A mounted archive is unmounted after this many minutes without use.</summary>
+    public int MountIdleMinutes { get; set; } = DefaultMountIdleMinutes;
+
+    public const int DefaultMountIdleMinutes = 60;
+
+    public const int MaxMountIdleMinutes = 24 * 60;
+
     public const int MaxSshAddressLength = 256;
 
     /// <summary>

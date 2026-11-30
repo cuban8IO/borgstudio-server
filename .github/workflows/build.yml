@@ -166,9 +166,10 @@ jobs:
           # On real systems /opt belongs to root and only root writes to it; sshd insists on that.
           sudo chown root:root /opt && sudo chmod 755 /opt
           tar -xzf dist/*.tar.gz
-          sudo ./borgstudio-server/install.sh | tee install.log
+          sudo ./borgstudio-server/install.sh --with-shares | tee install.log
           grep -q "Setup code" install.log
           systemctl is-active --quiet borgstudio-server
+          systemctl is-active --quiet borgstudio-server-shares
           curl -fsSk -o /dev/null https://localhost:8443/setup
           test "$(sudo stat -c %a /opt/borgstudio-server/data)" = 700
 
@@ -210,6 +211,35 @@ jobs:
           export BORGSTUDIO_E2E_BORG=/opt/borgstudio-server/borg/borg.exe
           dotnet test source/tests/BorgStudio.Server.Tests --filter "FullyQualifiedName~EndToEnd" --logger "console;verbosity=normal"
 
+      # The share helper for real: as the service account, mount the repository the test above backed
+      # up (FUSE, as root), share it over SMB and read the file back with smbclient.
+      - name: Mount and share over SMB
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq smbclient > /dev/null
+          repo=$(sudo find /opt/borgstudio-server/data/repositories -mindepth 2 -maxdepth 2 -name e2e -type d | head -n 1)
+          test -n "$repo"
+          id=$(cat /proc/sys/kernel/random/uuid | tr -d -)
+          mount=/opt/borgstudio-server/data/mounts/$id
+          sudo runuser -u borgstudio -- mkdir -p "$mount"
+          helper() { printf '%s\n' "$1" | sudo runuser -u borgstudio -- python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.connect("/run/borgstudio-server-shares/shares.sock"); s.sendall(sys.stdin.buffer.read()); print(s.makefile().readline().strip())'; }
+          helper '{"op":"status"}' | tee status.json
+          grep -q '"mount":true' status.json && grep -q '"smb":true' status.json
+          helper "{\"op\":\"mount\",\"path\":\"$mount\",\"location\":\"$repo\",\"passphrase\":\"end-to-end\"}" | tee mount.json
+          ! grep -q '"error"' mount.json
+          sudo ls "$mount" | grep -q first
+          helper '{"op":"smb-password","name":"e2euser","password":"smb-e2e-pass"}' | tee password.json
+          ! grep -q '"error"' password.json
+          helper "{\"op\":\"share\",\"name\":\"e2e-share\",\"path\":\"$mount\",\"users\":[\"e2euser\"]}" | tee share.json
+          ! grep -q '"error"' share.json
+          path=$(sudo find "$mount/first" -name hello.txt | head -n 1 | sed "s|^$mount/||")
+          smbclient //localhost/e2e-share -U 'e2euser%smb-e2e-pass' -c "get \"$path\" fetched.txt"
+          grep -q "Hello from BorgStudio Server" fetched.txt
+          # Nobody else gets in; unmounting takes the files away.
+          ! smbclient //localhost/e2e-share -U 'e2euser%wrong-password' -c ls
+          helper "{\"op\":\"unshare\",\"name\":\"e2e-share\"}"
+          helper "{\"op\":\"unmount\",\"path\":\"$mount\"}"
+          test -z "$(sudo ls -A "$mount")"
+
       - name: Uninstall
         run: |
           sudo /opt/borgstudio-server/uninstall.sh
@@ -220,7 +250,9 @@ jobs:
 
       - name: Service log
         if: failure()
-        run: sudo journalctl -u borgstudio-server --no-pager | tail -50
+        run: |
+          sudo journalctl -u borgstudio-server --no-pager | tail -50
+          sudo journalctl -u borgstudio-server-shares --no-pager | tail -50
 
   # Installs the Windows archive as a Windows service and removes it again.
   install-windows:

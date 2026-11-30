@@ -2160,4 +2160,124 @@
   <data name="ArchivesDeleteQueued" xml:space="preserve">
     <value>Der Server löscht sie gleich (siehe Wartung).</value>
   </data>
+  <data name="ErrorMountNotAvailable" xml:space="preserve">
+    <value>Einhängen ist auf diesem Server nicht eingerichtet (install.sh --with-shares und FUSE).</value>
+  </data>
+  <data name="ErrorSmbNotAvailable" xml:space="preserve">
+    <value>SMB-Freigaben sind auf diesem Server nicht eingerichtet (install.sh --with-shares).</value>
+  </data>
+  <data name="ErrorMountFailed" xml:space="preserve">
+    <value>Das hat nicht geklappt: {0}</value>
+  </data>
+  <data name="ErrorArchiveUnknown" xml:space="preserve">
+    <value>Das Archiv gibt es nicht mehr (vielleicht wurde aufgeräumt).</value>
+  </data>
+  <data name="ErrorSmbPasswordInvalid" xml:space="preserve">
+    <value>Das SMB-Passwort braucht 8 bis 128 Zeichen.</value>
+  </data>
+  <data name="ErrorMountIdleInvalid" xml:space="preserve">
+    <value>Zwischen 5 und 1440 Minuten.</value>
+  </data>
+  <data name="MaintenanceWaitingForMount" xml:space="preserve">
+    <value>wartet, bis das Repository ausgehängt ist</value>
+  </data>
+  <data name="MountsTitle" xml:space="preserve">
+    <value>Einhängen und freigeben</value>
+  </data>
+  <data name="MountsNotInstalled" xml:space="preserve">
+    <value>Dieser Server kann noch keine Archive einhängen: Ein Admin installiert dafür den Freigabe-Helfer mit „install.sh --with-shares“.</value>
+  </data>
+  <data name="MountsIntro" xml:space="preserve">
+    <value>Eingehängt erscheinen die Archive des Repositorys als schreibgeschützte Ordner auf dem Server – per SMB im Explorer oder Finder. Sicherungen laufen weiter; Wartung wartet, bis ausgehängt ist.</value>
+  </data>
+  <data name="MountsWholeRepository" xml:space="preserve">
+    <value>Alle Archive</value>
+  </data>
+  <data name="MountsKeep" xml:space="preserve">
+    <value>Länger behalten</value>
+  </data>
+  <data name="MountsUnmount" xml:space="preserve">
+    <value>Aushängen</value>
+  </data>
+  <data name="MountsBy" xml:space="preserve">
+    <value>Eingehängt von {0} {1} · wird {2} ausgehängt, wenn ungenutzt</value>
+  </data>
+  <data name="MountsMountRepository" xml:space="preserve">
+    <value>Alle Archive einhängen</value>
+  </data>
+  <data name="MountsShareSmb" xml:space="preserve">
+    <value>Per SMB freigeben</value>
+  </data>
+  <data name="MountsNeedSmbPassword" xml:space="preserve">
+    <value>Für SMB-Freigaben brauchst du ein SMB-Passwort: Lege es auf deiner Kontoseite fest.</value>
+  </data>
+  <data name="MountsSmbHint" xml:space="preserve">
+    <value>Anmelden mit deinem BorgStudio-Benutzernamen und deinem SMB-Passwort.</value>
+  </data>
+  <data name="MountsMounted" xml:space="preserve">
+    <value>Eingehängt.</value>
+  </data>
+  <data name="MountsUnmounted" xml:space="preserve">
+    <value>Ausgehängt.</value>
+  </data>
+  <data name="MountsHelperMissing" xml:space="preserve">
+    <value>Der Freigabe-Helfer (Einhängen und SMB) ist nicht installiert. Auf dem Server:</value>
+  </data>
+  <data name="MountsHelperMountOk" xml:space="preserve">
+    <value>Einhängen funktioniert</value>
+  </data>
+  <data name="MountsHelperMountMissing" xml:space="preserve">
+    <value>Zum Einhängen fehlt FUSE oder borg</value>
+  </data>
+  <data name="MountsHelperSmbOk" xml:space="preserve">
+    <value>SMB-Freigaben funktionieren</value>
+  </data>
+  <data name="MountsHelperSmbMissing" xml:space="preserve">
+    <value>Samba ist nicht eingerichtet</value>
+  </data>
+  <data name="MountsIdleMinutes" xml:space="preserve">
+    <value>Aushängen nach (Minuten ungenutzt)</value>
+  </data>
+  <data name="MountsIdleHint" xml:space="preserve">
+    <value>Verbindungen zu einer SMB-Freigabe zählen als Nutzung.</value>
+  </data>
+  <data name="MountsIdleSaved" xml:space="preserve">
+    <value>Gespeichert.</value>
+  </data>
+  <data name="BrowseMount" xml:space="preserve">
+    <value>Dieses Archiv einhängen</value>
+  </data>
+  <data name="BrowseMountAndShare" xml:space="preserve">
+    <value>Dieses Archiv einhängen und freigeben</value>
+  </data>
+  <data name="SmbTitle" xml:space="preserve">
+    <value>SMB-Zugang</value>
+  </data>
+  <data name="SmbIntro" xml:space="preserve">
+    <value>Eingehängte Archive lassen sich per SMB freigeben. Samba kann dein Web-Passwort nicht verwenden: Lege hier eines für SMB fest und melde dich als „{0}“ an.</value>
+  </data>
+  <data name="SmbSetAt" xml:space="preserve">
+    <value>Festgelegt {0}</value>
+  </data>
+  <data name="SmbPassword" xml:space="preserve">
+    <value>SMB-Passwort</value>
+  </data>
+  <data name="SmbPasswordHint" xml:space="preserve">
+    <value>8 bis 128 Zeichen; am besten nicht dein Web-Passwort.</value>
+  </data>
+  <data name="SmbSet" xml:space="preserve">
+    <value>SMB-Passwort festlegen</value>
+  </data>
+  <data name="SmbChange" xml:space="preserve">
+    <value>SMB-Passwort ändern</value>
+  </data>
+  <data name="SmbRemove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="SmbSaved" xml:space="preserve">
+    <value>SMB-Passwort gespeichert.</value>
+  </data>
+  <data name="SmbRemoved" xml:space="preserve">
+    <value>SMB-Passwort entfernt.</value>
+  </data>
 </root>
