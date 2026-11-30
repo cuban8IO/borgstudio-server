@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IArchiveListStore, ArchiveListStore>();
         services.AddSingleton<IBorgReader, BorgReader>();
         services.AddSingleton<IRepositoryGate, RepositoryGate>();
+        services.AddSingleton<IArchiveIndex, ArchiveIndex>();
         services.AddSingleton<IRepositoryKeyProtector, RepositoryKeyProtector>();
         services.AddHostedService<ServerReadingWorker>();
         services.AddSingleton<SystemMetrics>();

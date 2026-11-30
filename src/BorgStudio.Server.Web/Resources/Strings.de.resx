@@ -1869,4 +1869,82 @@
   <data name="ArchivesReadByServer" xml:space="preserve">
     <value>Vom Server selbst gelesen {0}.</value>
   </data>
+  <data name="BrowseNotAllowed" xml:space="preserve">
+    <value>Du kannst nicht in dieses Archiv schauen: Das können nur der Besitzer des Repositorys, Admins und Benutzer mit vollem Zugriff – und nur, solange der Server die Passphrase des Repositorys hat.</value>
+  </data>
+  <data name="BrowseArchiveOf" xml:space="preserve">
+    <value>Archiv von {0}, erstellt {1}</value>
+  </data>
+  <data name="BrowseIndexing" xml:space="preserve">
+    <value>Der Server liest gerade, was in diesem Archiv steckt. Bei großen Archiven dauert das ein paar Minuten; die Seite geht von selbst weiter.</value>
+  </data>
+  <data name="BrowseIndexingItems" xml:space="preserve">
+    <value>{0:N0} Einträge bisher gelesen …</value>
+  </data>
+  <data name="BrowseIndexingWaiting" xml:space="preserve">
+    <value>Wartet, bis es dran ist …</value>
+  </data>
+  <data name="BrowseSearch" xml:space="preserve">
+    <value>Namen in diesem Archiv suchen</value>
+  </data>
+  <data name="BrowseSearchResults" xml:space="preserve">
+    <value>{0:N0} gefunden für „{1}“</value>
+  </data>
+  <data name="BrowseNoHits" xml:space="preserve">
+    <value>Nichts gefunden.</value>
+  </data>
+  <data name="BrowseMoreHits" xml:space="preserve">
+    <value>Nur die ersten 500 werden gezeigt; such genauer.</value>
+  </data>
+  <data name="BrowseSelected" xml:space="preserve">
+    <value>{0:N0} ausgewählt</value>
+  </data>
+  <data name="BrowseItems" xml:space="preserve">
+    <value>{0:N0} Einträge</value>
+  </data>
+  <data name="BrowseDownloadSelectionZip" xml:space="preserve">
+    <value>Auswahl herunterladen (ZIP)</value>
+  </data>
+  <data name="BrowseDownloadFolderZip" xml:space="preserve">
+    <value>Ordner herunterladen (ZIP)</value>
+  </data>
+  <data name="BrowseDownloadTarGz" xml:space="preserve">
+    <value>als tar.gz</value>
+  </data>
+  <data name="BrowseDownloadFile" xml:space="preserve">
+    <value>Herunterladen</value>
+  </data>
+  <data name="BrowseModified" xml:space="preserve">
+    <value>Geändert</value>
+  </data>
+  <data name="BrowseEmpty" xml:space="preserve">
+    <value>Dieser Ordner ist leer.</value>
+  </data>
+  <data name="BrowseTop" xml:space="preserve">
+    <value>Archiv</value>
+  </data>
+  <data name="SearchTitle" xml:space="preserve">
+    <value>Archive durchsuchen</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Datei- oder Ordnername</value>
+  </data>
+  <data name="SearchSubmit" xml:space="preserve">
+    <value>Suchen</value>
+  </data>
+  <data name="SearchPartlyIndexed" xml:space="preserve">
+    <value>Der Server hat bisher {0} von {1} Archiven gelesen; die Suche findet nur, was in diesen steckt.</value>
+  </data>
+  <data name="SearchPath" xml:space="preserve">
+    <value>Pfad</value>
+  </data>
+  <data name="SearchInArchives" xml:space="preserve">
+    <value>Im Archiv</value>
+  </data>
+  <data name="SearchMoreArchives" xml:space="preserve">
+    <value>und {0} weiteren, zurück bis {1}</value>
+  </data>
+  <data name="ArchivesSearchContents" xml:space="preserve">
+    <value>Dateien in allen Archiven suchen</value>
+  </data>
 </root>

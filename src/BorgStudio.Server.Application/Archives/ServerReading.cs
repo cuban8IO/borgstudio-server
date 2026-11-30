@@ -157,6 +157,7 @@ internal sealed class StoreRepositoryKeyCommandHandler(
     IArchiveListStore archives,
     IRepositoryKeyProtector protector,
     ServerReader reader,
+    ArchiveIndexing indexing,
     ILogger<StoreRepositoryKeyCommandHandler> logger) : ICommandHandler<StoreRepositoryKeyCommand, AccountResult>
 {
     public async Task<AccountResult> HandleAsync(StoreRepositoryKeyCommand command, CancellationToken cancellationToken)
@@ -207,6 +208,7 @@ internal sealed class StoreRepositoryKeyCommandHandler(
         await MarkReadAsync(archives, repository.Id, storage.Now, cancellationToken);
         await archives.SaveChangesAsync(cancellationToken);
         logger.LogInformation("{User} let the server read repository {Name}.", acting.UserName, repository.Name);
+        indexing.Wake();
         return AccountResult.Success;
     }
 
@@ -229,6 +231,7 @@ public sealed record RemoveRepositoryKeyCommand([property: Required] string Acti
 internal sealed class RemoveRepositoryKeyCommandHandler(
     StorageContext storage,
     IArchiveListStore archives,
+    IArchiveIndex index,
     ILogger<RemoveRepositoryKeyCommandHandler> logger) : ICommandHandler<RemoveRepositoryKeyCommand, AccountResult>
 {
     public async Task<AccountResult> HandleAsync(RemoveRepositoryKeyCommand command, CancellationToken cancellationToken)
@@ -244,6 +247,9 @@ internal sealed class RemoveRepositoryKeyCommandHandler(
         {
             archives.Remove(key);
             await archives.SaveChangesAsync(cancellationToken);
+
+            // What the archives contain is the server's knowledge only while it may read them.
+            index.Delete(repository.Id);
             logger.LogInformation("{User} took the server's access to repository {Name} back.", acting.UserName, repository.Name);
         }
 
@@ -279,6 +285,7 @@ internal sealed class ReadRepositoryArchivesCommandHandler(
     IArchiveListStore archives,
     IRepositoryKeyProtector protector,
     ServerReader reader,
+    ArchiveIndexing indexing,
     ILogger<ReadRepositoryArchivesCommandHandler> logger) : ICommandHandler<ReadRepositoryArchivesCommand, ServerReadResult>
 {
     public async Task<ServerReadResult> HandleAsync(ReadRepositoryArchivesCommand command, CancellationToken cancellationToken)
@@ -339,6 +346,7 @@ internal sealed class ReadRepositoryArchivesCommandHandler(
         key.Read(storage.Now, null);
         await StoreRepositoryKeyCommandHandler.MarkReadAsync(archives, repository.Id, storage.Now, cancellationToken);
         await archives.SaveChangesAsync(cancellationToken);
+        indexing.Wake();
         return new ServerReadResult(ServerReadOutcome.Read);
     }
 }

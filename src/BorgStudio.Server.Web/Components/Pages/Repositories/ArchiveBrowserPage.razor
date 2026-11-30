@@ -1,0 +1,281 @@
+@page "/repositories/{Id:guid}/archives/{BorgId}"
+@implements IDisposable
+@using System.Globalization
+@using System.Security.Claims
+@using BorgStudio.Server.Application.Abstractions.Archives
+@using BorgStudio.Server.Application.Archives
+@using BorgStudio.Server.Web.Archives
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject NavigationManager Navigation
+
+@* Inside one archive: its folders as the server indexed them, search by name, and downloads (a file
+   as it is, a folder or a selection as ZIP or tar.gz). Only for owners, administrators and full shares. *@
+<AppPageTitle Title="@(folder?.ArchiveName ?? Strings.ArchivesTitle)" />
+
+<MudBreadcrumbs Items="breadcrumbs" Class="px-0 pt-0" />
+
+@if (!loaded)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+}
+else if (folder is null)
+{
+    <MudAlert Severity="Severity.Warning">@Strings.BrowseNotAllowed</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true" Class="text-break">@folder.ArchiveName</MudText>
+    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">@string.Format(Strings.BrowseArchiveOf, folder.RepositoryName, Formats.When(folder.Start))</MudText>
+
+    @if (folder.Entries is null)
+    {
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.body1">@Strings.BrowseIndexing</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
+                @(folder.IndexingItems is { } items ? string.Format(Strings.BrowseIndexingItems, items) : Strings.BrowseIndexingWaiting)
+            </MudText>
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        </MudPaper>
+    }
+    else
+    {
+        <MudPaper Outlined="true" Class="pa-4">
+            <div class="d-flex flex-wrap align-center gap-2 mb-3">
+                <MudBreadcrumbs Items="FolderCrumbs" Class="pa-0" />
+                <MudSpacer />
+                <MudTextField @bind-Value="term" Placeholder="@Strings.BrowseSearch" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              IconSize="Size.Small" Clearable="true" OnKeyUp="SearchOnEnterAsync" OnClearButtonClick="ClearSearch" Class="mt-0"
+                              Style="max-width: 20rem" aria-label="@Strings.BrowseSearch" />
+            </div>
+
+            @if (hits is not null)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mb-2">@string.Format(Strings.BrowseSearchResults, hits.Hits.Count, term)</MudText>
+                @if (hits.Hits.Count == 0)
+                {
+                    <MudText Typo="Typo.body2">@Strings.BrowseNoHits</MudText>
+                }
+                <MudList T="string" Dense="true">
+                    @foreach (var hit in hits.Hits)
+                    {
+                        <MudListItem T="string" Icon="@IconOf(hit.Type)" Href="@HitLink(hit.Path, hit.Type)">
+                            <span class="text-break">@hit.Path</span>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary ml-2">@(hit.Type == 'd' ? string.Empty : ByteSize.Format(hit.Size))</MudText>
+                        </MudListItem>
+                    }
+                </MudList>
+                @if (hits.More)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@Strings.BrowseMoreHits</MudText>
+                }
+                <MudDivider Class="my-3" />
+            }
+
+            <div class="d-flex flex-wrap align-center gap-2 mb-2">
+                <MudText Typo="Typo.body2">
+                    @(selected.Count > 0 ? string.Format(Strings.BrowseSelected, selected.Count) : string.Format(Strings.BrowseItems, folder.Entries.Count))
+                </MudText>
+                <MudSpacer />
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Download" Href="@DownloadUrl(DownloadEndpoints.Zip)" download="">
+                    @(selected.Count > 0 ? Strings.BrowseDownloadSelectionZip : Strings.BrowseDownloadFolderZip)
+                </MudButton>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Href="@DownloadUrl(DownloadEndpoints.TarGz)" download="">@Strings.BrowseDownloadTarGz</MudButton>
+            </div>
+
+            <MudSimpleTable Dense="true" Hover="true" Elevation="0" Class="archive-browser">
+                <thead>
+                    <tr>
+                        <th style="width: 2.5rem"></th>
+                        <th>@Strings.ArchiveName</th>
+                        <th>@Strings.ArchiveOriginal</th>
+                        <th>@Strings.BrowseModified</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (folder.Folder.Length > 0)
+                    {
+                        <tr>
+                            <td></td>
+                            <td colspan="3"><MudLink Href="@FolderLink(Parent(folder.Folder))">..</MudLink></td>
+                        </tr>
+                    }
+                    @foreach (var entry in folder.Entries)
+                    {
+                        <tr>
+                            <td>
+                                <MudCheckBox T="bool" Value="selected.Contains(entry.Path)" ValueChanged="on => Toggle(entry.Path, on)" Size="Size.Small"
+                                             aria-label="@entry.Name" />
+                            </td>
+                            <td>
+                                <MudIcon Icon="@IconOf(entry.Type)" Size="Size.Small" Class="mr-1" Style="vertical-align: middle" />
+                                @if (entry.IsFolder)
+                                {
+                                    <MudLink Href="@FolderLink(entry.Path)">@entry.Name</MudLink>
+                                }
+                                else if (entry.Type is '-' or 'h')
+                                {
+                                    <MudLink Href="@DownloadEndpoints.Url(Id, BorgId, DownloadEndpoints.File, [entry.Path])" title="@Strings.BrowseDownloadFile" download="">@entry.Name</MudLink>
+                                }
+                                else
+                                {
+                                    <span>@entry.Name</span>
+                                    @if (entry.LinkTarget is { } link)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="mud-text-secondary ml-1">→ @link</MudText>
+                                    }
+                                }
+                            </td>
+                            <td>@(entry.IsFolder ? string.Empty : ByteSize.Format(entry.Size))</td>
+                            <td>@Formats.When(entry.ModifiedAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            @if (folder.Entries.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mt-2">@Strings.BrowseEmpty</MudText>
+            }
+        </MudPaper>
+    }
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string BorgId { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "folder")]
+    public string? Folder { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private readonly CancellationTokenSource disposed = new();
+    private readonly HashSet<string> selected = new(StringComparer.Ordinal);
+    private string actingUserId = string.Empty;
+    private ArchiveFolder? folder;
+    private ContentSearch? hits;
+    private string? term;
+    private bool loaded;
+    private bool polling;
+    private List<BreadcrumbItem> breadcrumbs = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        actingUserId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        selected.Clear();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        folder = await Dispatcher.QueryAsync(new GetArchiveFolderQuery(actingUserId, Id, BorgId, Folder ?? string.Empty));
+        loaded = true;
+        breadcrumbs =
+        [
+            new BreadcrumbItem(Strings.NavRepositories, "repositories"),
+            new BreadcrumbItem(folder?.RepositoryName ?? "?", $"repositories/{Id}"),
+            new BreadcrumbItem(folder?.ArchiveName ?? "?", null, disabled: true),
+        ];
+        if (folder is { Entries: null } && !polling)
+        {
+            _ = PollWhileIndexingAsync();
+        }
+    }
+
+    /// <summary>While the archive is being indexed, the page looks again every two seconds.</summary>
+    private async Task PollWhileIndexingAsync()
+    {
+        polling = true;
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+            while (await timer.WaitForNextTickAsync(disposed.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await LoadAsync();
+                    StateHasChanged();
+                });
+                if (folder?.Entries is not null)
+                {
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The page was closed.
+        }
+        finally
+        {
+            polling = false;
+        }
+    }
+
+    private List<BreadcrumbItem> FolderCrumbs
+    {
+        get
+        {
+            var crumbs = new List<BreadcrumbItem> { new(Strings.BrowseTop, FolderLink(string.Empty), disabled: folder!.Folder.Length == 0) };
+            var path = string.Empty;
+            var parts = folder.Folder.Length == 0 ? [] : folder.Folder.Split('/');
+            for (var i = 0; i < parts.Length; i++)
+            {
+                path = path.Length == 0 ? parts[i] : $"{path}/{parts[i]}";
+                crumbs.Add(new BreadcrumbItem(parts[i], FolderLink(path), disabled: i == parts.Length - 1));
+            }
+
+            return crumbs;
+        }
+    }
+
+    private string FolderLink(string path) =>
+        $"repositories/{Id}/archives/{BorgId}" + (path.Length == 0 ? string.Empty : "?folder=" + Uri.EscapeDataString(path));
+
+    private string HitLink(string path, char type) => FolderLink(type == 'd' ? path : Parent(path));
+
+    private string DownloadUrl(string format) =>
+        DownloadEndpoints.Url(Id, BorgId, format, selected.Count > 0 ? selected : folder!.Folder.Length > 0 ? [folder.Folder] : []);
+
+    private void Toggle(string path, bool on)
+    {
+        if (on)
+        {
+            selected.Add(path);
+        }
+        else
+        {
+            selected.Remove(path);
+        }
+    }
+
+    private async Task SearchOnEnterAsync(KeyboardEventArgs args)
+    {
+        if (args.Key is "Enter" or "NumpadEnter")
+        {
+            hits = string.IsNullOrWhiteSpace(term) ? null : await Dispatcher.QueryAsync(new SearchArchiveContentsQuery(actingUserId, Id, term, BorgId));
+        }
+    }
+
+    private void ClearSearch(MouseEventArgs args) => hits = null;
+
+    internal static string IconOf(char type) => type switch
+    {
+        'd' => Icons.Material.Filled.Folder,
+        'l' => Icons.Material.Filled.Link,
+        '-' or 'h' => Icons.Material.Outlined.InsertDriveFile,
+        _ => Icons.Material.Outlined.Description,
+    };
+
+    internal static string Parent(string path) => path.LastIndexOf('/') is var slash and > 0 ? path[..slash] : string.Empty;
+
+    public void Dispose()
+    {
+        disposed.Cancel();
+        disposed.Dispose();
+    }
+}

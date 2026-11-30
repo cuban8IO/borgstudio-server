@@ -7,6 +7,7 @@ using BorgStudio.Server.Infrastructure;
 using BorgStudio.Server.Infrastructure.Persistence;
 using BorgStudio.Server.Infrastructure.Ssh;
 using BorgStudio.Server.Web.Api;
+using BorgStudio.Server.Web.Archives;
 using BorgStudio.Server.Web.Authentication;
 using BorgStudio.Server.Web.Components;
 using BorgStudio.Server.Web.Hosting;
@@ -89,6 +90,7 @@ app.UseAntiforgery();
 app.MapStaticAssets().AllowAnonymous();
 app.MapAccountEndpoints();
 app.MapApiEndpoints();
+app.MapDownloadEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
