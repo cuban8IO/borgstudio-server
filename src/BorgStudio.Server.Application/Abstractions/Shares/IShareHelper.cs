@@ -4,7 +4,8 @@ namespace BorgStudio.Server.Application.Abstractions.Shares;
 /// <param name="Reachable">The helper runs and answers (installed with "install.sh --with-shares").</param>
 /// <param name="Mount">borg can mount archives (FUSE is there).</param>
 /// <param name="Smb">Samba is installed and set up for BorgStudio's shares.</param>
-public sealed record ShareHelperStatus(bool Reachable, bool Mount, bool Smb)
+/// <param name="Nfs">The kernel's NFS server runs (VMs, privileged containers, the machine itself).</param>
+public sealed record ShareHelperStatus(bool Reachable, bool Mount, bool Smb, bool Nfs = false)
 {
     public static ShareHelperStatus Unreachable { get; } = new(false, false, false);
 }
@@ -50,6 +51,12 @@ public interface IShareHelper
     Task<ShareHelperResult> ShareAsync(string name, string mountPath, IReadOnlyList<string> userNames, CancellationToken cancellationToken);
 
     Task<ShareHelperResult> UnshareAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>Exports a mounted folder read only over NFS to these clients (addresses, networks, host names).</summary>
+    /// <param name="name">The mount folder's name (its id).</param>
+    Task<ShareHelperResult> ExportAsync(string name, string mountPath, IReadOnlyList<string> clients, CancellationToken cancellationToken);
+
+    Task<ShareHelperResult> UnexportAsync(string name, CancellationToken cancellationToken);
 
     /// <summary>Sets a BorgStudio user's SMB password (and creates the SMB account for it).</summary>
     Task<ShareHelperResult> SetSmbPasswordAsync(string userName, string password, CancellationToken cancellationToken);

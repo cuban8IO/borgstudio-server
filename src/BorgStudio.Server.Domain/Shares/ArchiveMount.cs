@@ -8,6 +8,8 @@ public sealed class ArchiveMount
 {
     public const int ShareNameMaxLength = 63;
 
+    public const int NfsClientsMaxLength = 1000;
+
     private ArchiveMount()
     {
     }
@@ -24,19 +26,24 @@ public sealed class ArchiveMount
     /// <summary>The SMB share's name (\\server\name); <c>null</c> when it is not shared.</summary>
     public string? ShareName { get; private set; }
 
+    /// <summary>Who may mount it over NFS (addresses, networks, host names; space-separated); <c>null</c> when not exported.</summary>
+    public string? NfsClients { get; private set; }
+
     public string MountedByUserId { get; private set; } = string.Empty;
 
     public DateTimeOffset MountedAt { get; private set; }
 
     public DateTimeOffset ExpiresAt { get; private set; }
 
-    public static ArchiveMount Create(Guid repositoryId, string? borgId, string? archiveName, string? shareName, string userId, DateTimeOffset now, TimeSpan idle) => new()
+    public static ArchiveMount Create(
+        Guid repositoryId, string? borgId, string? archiveName, string? shareName, string userId, DateTimeOffset now, TimeSpan idle, string? nfsClients = null) => new()
     {
         Id = Guid.NewGuid(),
         RepositoryId = repositoryId,
         BorgId = borgId,
         ArchiveName = archiveName,
         ShareName = shareName,
+        NfsClients = nfsClients,
         MountedByUserId = userId,
         MountedAt = now,
         ExpiresAt = now + idle,

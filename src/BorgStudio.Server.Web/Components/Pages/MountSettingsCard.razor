@@ -18,6 +18,8 @@
                 @(settings.Helper.Mount ? Strings.MountsHelperMountOk : Strings.MountsHelperMountMissing)
                 ·
                 @(settings.Helper.Smb ? Strings.MountsHelperSmbOk : Strings.MountsHelperSmbMissing)
+                ·
+                @(settings.Helper.Nfs ? Strings.MountsHelperNfsOk : Strings.MountsHelperNfsMissing)
             </MudText>
         }
         <FormErrors Errors="errors" />

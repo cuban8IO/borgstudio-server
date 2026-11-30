@@ -14,8 +14,17 @@ services:
       # borg clients (BorgStudio app, borgmatic …) connect over SSH here.
       - "2222:2222"
       # - "8443:8443"
+      # SMB shares of mounted archives (needs the FUSE lines below too):
+      # - "445:445"
     volumes:
       - borgstudio-data:/app/data
+    # Mounting archives (and sharing them over SMB) needs FUSE in the container:
+    # devices:
+    #   - /dev/fuse
+    # cap_add:
+    #   - SYS_ADMIN
+    # security_opt:
+    #   - apparmor:unconfined
     environment:
       # Trust X-Forwarded-* from the reverse proxy (only if the container is reachable through it alone).
       BorgStudio__ForwardedHeaders: "false"

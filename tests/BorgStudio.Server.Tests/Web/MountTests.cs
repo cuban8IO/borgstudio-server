@@ -84,6 +84,17 @@ public sealed class MountTests
         Assert.Empty(server.Shares.Mounted);
         Assert.Empty(server.Shares.Shares);
 
+        // Exported over NFS too, to the networks given; refused when they are not addresses.
+        Assert.False((await Run.SendAsync(server, new MountArchiveCommand(adminId, id, null, Share: false, NfsClients: "192.168.1.0/24 rw,no_root_squash"))).Succeeded);
+        Assert.True((await Run.SendAsync(server, new MountArchiveCommand(adminId, id, null, Share: false, NfsClients: "192.168.1.0/24, fd00::/8"))).Succeeded);
+        var exported = Assert.Single((await Run.QueryAsync(server, new GetMountsQuery(adminId, id)))!.Mounts);
+        Assert.Equal("192.168.1.0/24 fd00::/8", exported.NfsClients);
+        Assert.Equal(["192.168.1.0/24", "fd00::/8"], Assert.Single(server.Shares.Exports).Value);
+        await Run.SendAsync(server, new UnmountArchiveCommand(adminId, id, exported.Id));
+        Assert.Empty(server.Shares.Exports);
+        server.Shares.Status = new ShareHelperStatus(true, true, true, Nfs: false);
+        Assert.False((await Run.SendAsync(server, new MountArchiveCommand(adminId, id, null, Share: false, NfsClients: "10.0.0.5"))).Succeeded);
+
         // Removing the password removes the account.
         await Run.SendAsync(server, new RemoveSmbPasswordCommand(bobId));
         Assert.DoesNotContain("bob", server.Shares.Passwords.Keys);

@@ -20,7 +20,7 @@ internal sealed class ShareHelperClient(IConfiguration configuration) : IShareHe
     public async Task<ShareHelperStatus> StatusAsync(CancellationToken cancellationToken)
     {
         var response = await SendAsync(new ShareHelperRequest(ShareHelperProtocol.Status), cancellationToken);
-        return response.Error is null ? new ShareHelperStatus(true, response.Mount, response.Smb) : ShareHelperStatus.Unreachable;
+        return response.Error is null ? new ShareHelperStatus(true, response.Mount, response.Smb, response.Nfs) : ShareHelperStatus.Unreachable;
     }
 
     public async Task<ShareHelperResult> MountAsync(MountRequest request, CancellationToken cancellationToken) => Result(await SendAsync(
@@ -39,6 +39,12 @@ internal sealed class ShareHelperClient(IConfiguration configuration) : IShareHe
 
     public async Task<ShareHelperResult> UnshareAsync(string name, CancellationToken cancellationToken) =>
         Result(await SendAsync(new ShareHelperRequest(ShareHelperProtocol.Unshare, Name: name), cancellationToken));
+
+    public async Task<ShareHelperResult> ExportAsync(string name, string mountPath, IReadOnlyList<string> clients, CancellationToken cancellationToken) =>
+        Result(await SendAsync(new ShareHelperRequest(ShareHelperProtocol.Export, Name: name, Path: mountPath, Clients: [.. clients]), cancellationToken));
+
+    public async Task<ShareHelperResult> UnexportAsync(string name, CancellationToken cancellationToken) =>
+        Result(await SendAsync(new ShareHelperRequest(ShareHelperProtocol.Unexport, Name: name), cancellationToken));
 
     public async Task<ShareHelperResult> SetSmbPasswordAsync(string userName, string password, CancellationToken cancellationToken) =>
         Result(await SendAsync(new ShareHelperRequest(ShareHelperProtocol.SmbPassword, Name: userName, Password: password), cancellationToken));

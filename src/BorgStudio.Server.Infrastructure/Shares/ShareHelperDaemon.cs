@@ -17,7 +17,8 @@ internal sealed record ShareHelperOptions(
     string SocketPath = ShareHelperProtocol.DefaultSocket,
     string SshPath = "/usr/bin/ssh",
     string SambaDirectory = "/etc/samba",
-    string StateDirectory = "/var/lib/borgstudio-server-shares")
+    string StateDirectory = "/var/lib/borgstudio-server-shares",
+    string ExportsDirectory = "/etc/exports.d")
 {
     public string MountsDirectory => System.IO.Path.Combine(DataDirectory, "mounts");
 
@@ -125,7 +126,7 @@ internal sealed partial class ShareHelperDaemon(ShareHelperOptions options, Text
 
     public async Task<ShareHelperResponse> HandleAsync(ShareHelperRequest request) => request.Op switch
     {
-        ShareHelperProtocol.Status => new ShareHelperResponse(null, CanMount, CanShare),
+        ShareHelperProtocol.Status => new ShareHelperResponse(null, CanMount, CanShare, Nfs: CanExport),
         ShareHelperProtocol.Mount => await MountAsync(request),
         ShareHelperProtocol.Unmount => MountPath(request.Path) is { } path ? await UnmountAsync(path) : Invalid("mount folder"),
         ShareHelperProtocol.Reset => await ResetAsync(),
@@ -134,12 +135,17 @@ internal sealed partial class ShareHelperDaemon(ShareHelperOptions options, Text
         ShareHelperProtocol.SmbPassword => await SetPasswordAsync(request),
         ShareHelperProtocol.SmbRemove => IsUserName(request.Name) ? await RemoveUserAsync(request.Name!) : Invalid("user name"),
         ShareHelperProtocol.Active => new ShareHelperResponse(Active: await ActiveSharesAsync()),
+        ShareHelperProtocol.Export => await ExportAsync(request),
+        ShareHelperProtocol.Unexport => MountFolderName().IsMatch(request.Name ?? string.Empty) ? await UnexportAsync(request.Name!) : Invalid("export"),
         _ => new ShareHelperResponse($"Unknown request \"{request.Op}\"."),
     };
 
     private bool CanMount => File.Exists("/dev/fuse") && File.Exists(options.BorgPath);
 
     private bool CanShare => File.Exists("/usr/sbin/smbd") && File.Exists(options.IncludeFile);
+
+    /// <summary>The kernel's NFS server runs (not in unprivileged containers) and exports.d is there.</summary>
+    private bool CanExport => File.Exists("/usr/sbin/exportfs") && Directory.Exists(options.ExportsDirectory) && File.Exists("/proc/fs/nfsd/threads");
 
     private static ShareHelperResponse Invalid(string what) => new($"Invalid {what}.");
 
@@ -296,6 +302,16 @@ internal sealed partial class ShareHelperDaemon(ShareHelperOptions options, Text
             samba.Release();
         }
 
+        if (Directory.Exists(options.ExportsDirectory))
+        {
+            foreach (var file in Directory.EnumerateFiles(options.ExportsDirectory, "borgstudio-*.exports"))
+            {
+                File.Delete(file);
+            }
+
+            await ReloadExportsAsync();
+        }
+
         return new ShareHelperResponse();
     }
 
@@ -341,6 +357,60 @@ internal sealed partial class ShareHelperDaemon(ShareHelperOptions options, Text
         && !name.Any(char.IsControl) && !name.StartsWith('-');
 
     internal static bool IsProgram(string program) => ProgramName().IsMatch(program);
+
+    // --- NFS ---
+
+    private async Task<ShareHelperResponse> ExportAsync(ShareHelperRequest request)
+    {
+        if (!CanExport)
+        {
+            return new ShareHelperResponse("The NFS server does not run on this machine.");
+        }
+
+        var clients = request.Clients ?? [];
+        if (MountPath(request.Path) is not { } path || Path.GetFileName(path) != request.Name || clients.Length is 0 or > 20 || !clients.All(IsNfsClient))
+        {
+            return Invalid("export");
+        }
+
+        var uid = (await RunAsync("id", ["-u", options.ServiceUser])).Output.Trim();
+        var gid = (await RunAsync("id", ["-g", options.ServiceUser])).Output.Trim();
+        if (!uid.All(char.IsAsciiDigit) || !gid.All(char.IsAsciiDigit) || uid.Length == 0 || gid.Length == 0)
+        {
+            return new ShareHelperResponse($"The account {options.ServiceUser} is unknown.");
+        }
+
+        await File.WriteAllTextAsync(Path.Combine(options.ExportsDirectory, $"borgstudio-{request.Name}.exports"),
+            ExportLine(path, clients, int.Parse(uid, System.Globalization.CultureInfo.InvariantCulture),
+                int.Parse(gid, System.Globalization.CultureInfo.InvariantCulture), FsId(request.Name!)));
+        var reloaded = await ReloadExportsAsync();
+        return reloaded.ExitCode == 0 ? new ShareHelperResponse() : new ShareHelperResponse(reloaded.Output.Trim());
+    }
+
+    private async Task<ShareHelperResponse> UnexportAsync(string name)
+    {
+        File.Delete(Path.Combine(options.ExportsDirectory, $"borgstudio-{name}.exports"));
+        await ReloadExportsAsync();
+        return new ShareHelperResponse();
+    }
+
+    private static Task<(int ExitCode, string Output)> ReloadExportsAsync() =>
+        File.Exists("/usr/sbin/exportfs") ? RunAsync("exportfs", ["-ra"]) : Task.FromResult((0, string.Empty));
+
+    /// <summary>
+    /// Read only, for these clients; every access as the service account (which can read the mount),
+    /// "insecure" for clients on unprivileged ports (macOS), and an fsid (FUSE has no device number).
+    /// </summary>
+    internal static string ExportLine(string path, IReadOnlyList<string> clients, int uid, int gid, int fsid) =>
+        $"\"{path}\" " + string.Join(' ', clients.Select(client =>
+            $"{client}(ro,no_subtree_check,all_squash,insecure,anonuid={uid},anongid={gid},fsid={fsid})")) + "\n";
+
+    /// <summary>A number per mount for NFS (1 to 2^31): from the folder's name, the same each time.</summary>
+    internal static int FsId(string name) =>
+        (int)(BitConverter.ToUInt32(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(name)), 0) % int.MaxValue) + 1;
+
+    /// <summary>An address, a network ("192.168.1.0/24", "fd00::/8") or a host name – nothing exports(5) would read as options.</summary>
+    internal static bool IsNfsClient(string? client) => client is { Length: > 0 and <= 100 } && NfsClient().IsMatch(client);
 
     // --- SMB ---
 
@@ -548,4 +618,7 @@ internal sealed partial class ShareHelperDaemon(ShareHelperOptions options, Text
 
     [GeneratedRegex(@"^[A-Za-z0-9._/-]+$")]
     private static partial Regex ProgramName();
+
+    [GeneratedRegex(@"^(\*\.)?[A-Za-z0-9][A-Za-z0-9.:-]*(/[0-9]{1,3})?$")]
+    private static partial Regex NfsClient();
 }

@@ -98,6 +98,10 @@ remove_shares() {
   rm -f /etc/systemd/system/borgstudio-server-shares.service
   systemctl daemon-reload
   rm -rf /etc/samba/borgstudio.d /etc/samba/borgstudio.conf
+  rm -f /etc/exports.d/borgstudio-*.exports
+  if command -v exportfs > /dev/null; then
+    exportfs -ra 2> /dev/null || true
+  fi
   if [[ -f /etc/samba/smb.conf ]]; then
     sed -i -e '/# BorgStudio Server: shares of mounted archives/d' -e '\|include = /etc/samba/borgstudio.conf|d' \
       -e '\|username map = /etc/samba/borgstudio-users.map|d' /etc/samba/smb.conf

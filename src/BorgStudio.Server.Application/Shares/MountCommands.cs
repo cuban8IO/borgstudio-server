@@ -32,10 +32,14 @@ public interface ISharesTexts
     string PasswordInvalid { get; }
 
     string IdleInvalid { get; }
+
+    string NfsNotAvailable { get; }
+
+    string NfsClientsInvalid { get; }
 }
 
 /// <summary>Mounting, unmounting and sharing, as the commands and the worker need it.</summary>
-internal sealed class Mounting(
+internal sealed partial class Mounting(
     StorageContext storage,
     IMountStore mounts,
     IShareHelper helper,
@@ -65,6 +69,11 @@ internal sealed class Mounting(
             await helper.UnshareAsync(share, cancellationToken);
         }
 
+        if (mount.NfsClients is not null)
+        {
+            await helper.UnexportAsync(mount.Id.ToString("N"), cancellationToken);
+        }
+
         var result = await helper.UnmountAsync(folders.PathOf(mount.Id), cancellationToken);
         if (!result.Succeeded)
         {
@@ -86,6 +95,18 @@ internal sealed class Mounting(
             }
         }
     }
+
+    /// <summary>The clients typed (separated by spaces or commas), each an address, a network or a host name; <c>null</c> if one is not.</summary>
+    public static IReadOnlyList<string>? NfsClients(string? text)
+    {
+        var clients = (text ?? string.Empty).Split([' ', ',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return clients.Count is > 0 and <= 20 && clients.All(c => c.Length <= 100 && NfsClient().IsMatch(c)) ? clients : null;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(\*\.)?[A-Za-z0-9][A-Za-z0-9.:-]*(/[0-9]{1,3})?$")]
+    private static partial System.Text.RegularExpressions.Regex NfsClient();
 
     /// <summary>"alice-laptop" or "alice-laptop-laptop-2026-11-30": letters, digits and "-", unique among the mounts.</summary>
     public static string ShareName(string owner, string repository, string? archive, IReadOnlyCollection<string> taken)
@@ -126,9 +147,11 @@ internal sealed class Mounting(
 
 /// <summary>
 /// Someone who may look inside the repository mounts it (or one archive) read only on the server –
-/// shared over SMB if asked. borg reads without its lock: backups go on meanwhile.
+/// shared over SMB and exported over NFS (to <see cref="NfsClients"/>) if asked. borg reads without
+/// its lock: backups go on meanwhile.
 /// </summary>
-public sealed record MountArchiveCommand([property: Required] string ActingUserId, Guid RepositoryId, string? BorgId, bool Share) : ICommand<AccountResult>;
+public sealed record MountArchiveCommand(
+    [property: Required] string ActingUserId, Guid RepositoryId, string? BorgId, bool Share, string? NfsClients = null) : ICommand<AccountResult>;
 
 internal sealed class MountArchiveCommandHandler(
     StorageContext storage,
@@ -159,6 +182,21 @@ internal sealed class MountArchiveCommandHandler(
             return AccountResult.Failed(texts.SmbNotAvailable);
         }
 
+        IReadOnlyList<string>? nfsClients = null;
+        if (!string.IsNullOrWhiteSpace(command.NfsClients))
+        {
+            if (!status.Nfs)
+            {
+                return AccountResult.Failed(texts.NfsNotAvailable);
+            }
+
+            nfsClients = Mounting.NfsClients(command.NfsClients);
+            if (nfsClients is null)
+            {
+                return AccountResult.Failed(texts.NfsClientsInvalid);
+            }
+        }
+
         string? archiveName = null;
         if (command.BorgId is { } borgId)
         {
@@ -183,7 +221,7 @@ internal sealed class MountArchiveCommandHandler(
                 [.. all.Select(m => m.ShareName).OfType<string>()])
             : null;
         var mount = ArchiveMount.Create(repository.Id, command.BorgId?.ToLowerInvariant(), archiveName, shareName, acting.Id, storage.Now,
-            await mounting.IdleAsync(cancellationToken));
+            await mounting.IdleAsync(cancellationToken), nfsClients is null ? null : string.Join(' ', nfsClients));
         var path = folders.Create(mount.Id);
         var remote = source.Target.Remote;
         var mounted = await helper.MountAsync(new MountRequest(
@@ -208,6 +246,22 @@ internal sealed class MountArchiveCommandHandler(
                 await helper.UnmountAsync(path, cancellationToken);
                 folders.Delete(mount.Id);
                 return AccountResult.Failed(string.Format(CultureInfo.CurrentCulture, texts.MountFailed, shared.Error));
+            }
+        }
+
+        if (nfsClients is not null)
+        {
+            var exported = await helper.ExportAsync(mount.Id.ToString("N"), path, nfsClients, cancellationToken);
+            if (!exported.Succeeded)
+            {
+                if (shareName is not null)
+                {
+                    await helper.UnshareAsync(shareName, cancellationToken);
+                }
+
+                await helper.UnmountAsync(path, cancellationToken);
+                folders.Delete(mount.Id);
+                return AccountResult.Failed(string.Format(CultureInfo.CurrentCulture, texts.MountFailed, exported.Error));
             }
         }
 
@@ -410,18 +464,24 @@ internal sealed class SetMountIdleCommandHandler(StorageContext storage, IServer
 /// <summary>One mount for the repository page.</summary>
 /// <param name="ArchiveName"><c>null</c> for the whole repository.</param>
 /// <param name="ShareName">The SMB share (\\server\name); <c>null</c> when not shared.</param>
-public sealed record MountItem(Guid Id, string? ArchiveName, string? ShareName, string MountedBy, DateTimeOffset MountedAt, DateTimeOffset ExpiresAt);
+/// <param name="NfsPath">The exported folder (server:path); <c>null</c> when not exported.</param>
+/// <param name="NfsClients">Who may mount it over NFS.</param>
+public sealed record MountItem(
+    Guid Id, string? ArchiveName, string? ShareName, string MountedBy, DateTimeOffset MountedAt, DateTimeOffset ExpiresAt,
+    string? NfsPath = null, string? NfsClients = null);
 
 /// <param name="CanMount">The user may mount (sees the contents, the server has the passphrase).</param>
 /// <param name="MountAvailable">The share helper runs and FUSE is there.</param>
 /// <param name="SmbAvailable">Samba is set up for BorgStudio.</param>
 /// <param name="HasSmbPassword">The user set an SMB password (else they cannot open shares).</param>
-public sealed record RepositoryMounts(bool CanMount, bool MountAvailable, bool SmbAvailable, bool HasSmbPassword, IReadOnlyList<MountItem> Mounts);
+/// <param name="NfsAvailable">The kernel's NFS server runs here.</param>
+public sealed record RepositoryMounts(
+    bool CanMount, bool MountAvailable, bool SmbAvailable, bool HasSmbPassword, IReadOnlyList<MountItem> Mounts, bool NfsAvailable = false);
 
 /// <summary>The repository's mounts for its page; <c>null</c> if the user may not see the repository.</summary>
 public sealed record GetMountsQuery([property: Required] string ActingUserId, Guid RepositoryId) : IQuery<RepositoryMounts?>;
 
-internal sealed class GetMountsQueryHandler(StorageContext storage, IMountStore mounts, IShareHelper helper, ArchiveAccess access)
+internal sealed class GetMountsQueryHandler(StorageContext storage, IMountStore mounts, IShareHelper helper, ArchiveAccess access, IMountFolders folders)
     : IQueryHandler<GetMountsQuery, RepositoryMounts?>
 {
     public async Task<RepositoryMounts?> HandleAsync(GetMountsQuery query, CancellationToken cancellationToken)
@@ -443,8 +503,10 @@ internal sealed class GetMountsQueryHandler(StorageContext storage, IMountStore 
             await mounts.GetSmbAccountAsync(acting.Id, cancellationToken) is not null,
             canMount
                 ? [.. (await mounts.GetMountsAsync(repository.Id, cancellationToken)).Select(m => new MountItem(
-                    m.Id, m.ArchiveName, m.ShareName, users.TryGetValue(m.MountedByUserId, out var user) ? user.UserName : "?", m.MountedAt, m.ExpiresAt))]
-                : []);
+                    m.Id, m.ArchiveName, m.ShareName, users.TryGetValue(m.MountedByUserId, out var user) ? user.UserName : "?", m.MountedAt, m.ExpiresAt,
+                    m.NfsClients is null ? null : folders.PathOf(m.Id), m.NfsClients))]
+                : [],
+            status.Nfs);
     }
 }
 
