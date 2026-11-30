@@ -92,6 +92,30 @@ remove_service() {
 }
 step "Stopping and removing the service $SERVICE" remove_service
 
+# The share helper unmounts everything when it stops; Samba keeps running without BorgStudio's shares.
+remove_shares() {
+  systemctl disable --now borgstudio-server-shares 2> /dev/null || true
+  rm -f /etc/systemd/system/borgstudio-server-shares.service
+  systemctl daemon-reload
+  rm -rf /etc/samba/borgstudio.d /etc/samba/borgstudio.conf
+  if [[ -f /etc/samba/smb.conf ]]; then
+    sed -i -e '/# BorgStudio Server: shares of mounted archives/d' -e '\|include = /etc/samba/borgstudio.conf|d' \
+      -e '\|username map = /etc/samba/borgstudio-users.map|d' /etc/samba/smb.conf
+  fi
+  if [[ -f /etc/samba/borgstudio-users.map ]]; then
+    while read -r account _; do
+      [[ "$account" == bs_* ]] || continue
+      smbpasswd -x "$account" > /dev/null 2>&1 || true
+      userdel "$account" > /dev/null 2>&1 || true
+    done < /etc/samba/borgstudio-users.map
+    rm -f /etc/samba/borgstudio-users.map
+  fi
+  systemctl reload smbd 2> /dev/null || systemctl reload smb 2> /dev/null || true
+}
+if [[ -f /etc/systemd/system/borgstudio-server-shares.service ]]; then
+  step "Removing the share helper and BorgStudio's SMB shares" remove_shares
+fi
+
 if [[ -d "$INSTALL_DIR" ]]; then
   if [[ $purge -eq 1 ]]; then
     step "Deleting $INSTALL_DIR with all data" rm -rf "$INSTALL_DIR"

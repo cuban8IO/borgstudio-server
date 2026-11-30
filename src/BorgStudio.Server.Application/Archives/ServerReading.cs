@@ -232,6 +232,8 @@ internal sealed class RemoveRepositoryKeyCommandHandler(
     StorageContext storage,
     IArchiveListStore archives,
     IArchiveIndex index,
+    Abstractions.Shares.IMountStore mounts,
+    Shares.Mounting mounting,
     ILogger<RemoveRepositoryKeyCommandHandler> logger) : ICommandHandler<RemoveRepositoryKeyCommand, AccountResult>
 {
     public async Task<AccountResult> HandleAsync(RemoveRepositoryKeyCommand command, CancellationToken cancellationToken)
@@ -250,6 +252,12 @@ internal sealed class RemoveRepositoryKeyCommandHandler(
 
             // What the archives contain is the server's knowledge only while it may read them.
             index.Delete(repository.Id);
+            foreach (var mount in await mounts.GetMountsAsync(repository.Id, cancellationToken))
+            {
+                await mounting.UnmountAsync(mount, cancellationToken);
+            }
+
+            await mounts.SaveChangesAsync(cancellationToken);
             logger.LogInformation("{User} took the server's access to repository {Name} back.", acting.UserName, repository.Name);
         }
 

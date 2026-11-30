@@ -44,7 +44,12 @@
                         @(active.State switch
                         {
                             MaintenanceState.Running => string.Format(Strings.MaintenanceRunningSince, Formats.When(active.StartedAt)),
-                            MaintenanceState.Waiting => active.Message is { } by ? string.Format(Strings.MaintenanceWaitingFor, by) : Strings.MaintenanceWaiting,
+                            MaintenanceState.Waiting => active.Message switch
+                            {
+                                RunMaintenanceCommand.WaitingForMount => Strings.MaintenanceWaitingForMount,
+                                { } by => string.Format(Strings.MaintenanceWaitingFor, by),
+                                _ => Strings.MaintenanceWaiting,
+                            },
                             _ => Strings.MaintenanceQueued,
                         })
                         @if (view.CanRun)

@@ -415,6 +415,11 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                     b.Property<bool>("CheckForUpdates")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("MountIdleMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(60);
+
                     b.Property<string>("PublicUrl")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
@@ -440,9 +445,66 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         {
                             Id = 1,
                             CheckForUpdates = true,
+                            MountIdleMinutes = 60,
                             ServerName = "BorgStudio Server",
                             ShowParticipantsInApps = true
                         });
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.ArchiveMount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArchiveName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BorgId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ExpiresAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MountedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MountedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShareName")
+                        .HasMaxLength(63)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepositoryId");
+
+                    b.HasIndex("ShareName")
+                        .IsUnique();
+
+                    b.ToTable("ArchiveMounts", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.SmbAccount", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SetAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("SmbAccounts", (string)null);
                 });
 
             modelBuilder.Entity("BorgStudio.Server.Domain.Statistics.AppReport", b =>
@@ -1192,6 +1254,24 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                     b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
                         .WithMany()
                         .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.ArchiveMount", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Shares.SmbAccount", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
