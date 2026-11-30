@@ -47,6 +47,14 @@
                       RowsPerPage="25">
                 <ToolBarContent>
                     <MudText Typo="Typo.subtitle2">@string.Format(Strings.ArchivesCount, archives.Archives.Count)</MudText>
+                    @if (canBrowse)
+                    {
+                        <form method="get" action="@SearchAction" class="ml-4">
+                            <MudTextField T="string" name="q" Placeholder="@Strings.ArchivesSearchContents" Adornment="Adornment.Start"
+                                          AdornmentIcon="@Icons.Material.Filled.ManageSearch" IconSize="Size.Small" Class="mt-0"
+                                          Style="max-width: 18rem" aria-label="@Strings.ArchivesSearchContents" />
+                        </form>
+                    }
                     <MudSpacer />
                     <MudTextField @bind-Value="search" Placeholder="@Strings.ArchivesSearch" Adornment="Adornment.Start"
                                   AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Small" Immediate="true" Clearable="true"
@@ -64,7 +72,14 @@
                 </HeaderContent>
                 <RowTemplate>
                     <MudTd DataLabel="@Strings.ArchiveName">
-                        <span class="text-break">@context.Name</span>
+                        @if (canBrowse)
+                        {
+                            <MudLink Href="@ArchiveLink(context.BorgId)" Class="text-break">@context.Name</MudLink>
+                        }
+                        else
+                        {
+                            <span class="text-break">@context.Name</span>
+                        }
                         @if (context.Comment is { } comment)
                         {
                             <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@comment</MudText>
@@ -104,6 +119,11 @@
     private RepositoryArchives? archives;
     private string? search;
     private bool refreshing;
+    private bool canBrowse;
+
+    private string SearchAction => $"repositories/{RepositoryId}/search";
+
+    private string ArchiveLink(string borgId) => $"repositories/{RepositoryId}/archives/{borgId}";
 
     protected override async Task OnParametersSetAsync() => await ReloadAsync();
 
@@ -112,6 +132,7 @@
     {
         archives = await Dispatcher.QueryAsync(new GetRepositoryArchivesQuery(ActingUserId, RepositoryId))
             ?? new RepositoryArchives(null, null, null, []);
+        canBrowse = archives.ReadByServer && await Dispatcher.QueryAsync(new CanReadArchiveContentsQuery(ActingUserId, RepositoryId));
         StateHasChanged();
     }
 

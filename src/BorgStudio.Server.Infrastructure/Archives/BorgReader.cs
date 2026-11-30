@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
@@ -42,8 +43,107 @@ internal sealed class BorgReader(
     public Task<BorgReadResult> DetailsAsync(BorgTarget target, BorgSecrets secrets, int last, CancellationToken cancellationToken) =>
         RunAsync(target, secrets, ["info", "--json", "--last", last.ToString(CultureInfo.InvariantCulture)], DetailsTimeout, cancellationToken);
 
+    public async IAsyncEnumerable<ArchiveEntry> ListContentsAsync(
+        BorgTarget target, BorgSecrets secrets, string archive, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using var run = await StartAsync(target, secrets, ["--bypass-lock", "list", "--json-lines", "--format", "{type}{path}{size}{mtime}{linktarget}"],
+            $"{Location(target)}::{archive}", cancellationToken);
+        var error = run.Process.StandardError.ReadToEndAsync(cancellationToken);
+        while (await run.Process.StandardOutput.ReadLineAsync(cancellationToken) is { } line)
+        {
+            if (ParseEntry(line) is { } entry)
+            {
+                yield return entry;
+            }
+        }
+
+        await run.Process.WaitForExitAsync(cancellationToken);
+        if (run.Process.ExitCode is not (0 or 1))
+        {
+            throw new BorgReadException(ParseError(await error, run.Process.ExitCode));
+        }
+    }
+
+    public async Task WriteFileAsync(BorgTarget target, BorgSecrets secrets, string archive, string path, Stream output, CancellationToken cancellationToken)
+    {
+        using var run = await StartAsync(target, secrets, ["--bypass-lock", "extract", "--stdout"], $"{Location(target)}::{archive}", cancellationToken,
+            trailing: [path]);
+        await CopyAsync(run, output, cancellationToken);
+    }
+
+    public async Task WriteTarAsync(
+        BorgTarget target,
+        BorgSecrets secrets,
+        string archive,
+        IReadOnlyList<string> paths,
+        int stripComponents,
+        bool gzip,
+        Stream output,
+        CancellationToken cancellationToken)
+    {
+        List<string> command = ["--bypass-lock", "export-tar", "--tar-filter", gzip ? "gzip" : "cat"];
+        if (stripComponents > 0)
+        {
+            command.AddRange(["--strip-components", stripComponents.ToString(CultureInfo.InvariantCulture)]);
+        }
+
+        using var run = await StartAsync(target, secrets, command, $"{Location(target)}::{archive}", cancellationToken, trailing: ["-", .. paths]);
+        await CopyAsync(run, output, cancellationToken);
+    }
+
+    private static async Task CopyAsync(BorgRun run, Stream output, CancellationToken cancellationToken)
+    {
+        // If the browser goes away (or the connection breaks), this throws and borg ends with the run.
+        var error = run.Process.StandardError.ReadToEndAsync(cancellationToken);
+        await run.Process.StandardOutput.BaseStream.CopyToAsync(output, cancellationToken);
+        await run.Process.WaitForExitAsync(cancellationToken);
+
+        if (run.Process.ExitCode is not (0 or 1))
+        {
+            throw new BorgReadException(ParseError(await error, run.Process.ExitCode));
+        }
+    }
+
     private async Task<BorgReadResult> RunAsync(
         BorgTarget target, BorgSecrets secrets, IReadOnlyList<string> command, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timer = new CancellationTokenSource(timeout);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
+            using var run = await StartAsync(target, secrets, ["--lock-wait", LockWaitSeconds, .. command], Location(target), linked.Token);
+            var output = run.Process.StandardOutput.ReadToEndAsync(linked.Token);
+            var error = run.Process.StandardError.ReadToEndAsync(linked.Token);
+            await run.Process.WaitForExitAsync(linked.Token);
+
+            var json = await output;
+            var log = await error;
+            if (run.Process.ExitCode is 0 or 1)
+            {
+                return new BorgReadResult(ParseArchives(json));
+            }
+
+            var failed = ParseError(log, run.Process.ExitCode);
+            logger.LogDebug("borg {Command} for {Repository} failed: {Problem} {Message}", command[0], target.RepositoryId, failed.Problem, failed.Message);
+            return failed;
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException or JsonException or InvalidOperationException)
+        {
+            return BorgReadResult.Failed(BorgReadProblem.Other, exception.Message);
+        }
+    }
+
+    /// <summary>
+    /// Starts <c>borg --log-json &lt;command&gt; &lt;location&gt; &lt;trailing&gt;</c> with the repository's secrets; a
+    /// keyfile repository's key is written for borg and deleted when the run is disposed.
+    /// </summary>
+    private async Task<BorgRun> StartAsync(
+        BorgTarget target,
+        BorgSecrets secrets,
+        IReadOnlyList<string> command,
+        string location,
+        CancellationToken cancellationToken,
+        IReadOnlyList<string>? trailing = null)
     {
         Directory.CreateDirectory(BaseDirectory);
         var start = new ProcessStartInfo(BorgPath)
@@ -53,15 +153,18 @@ internal sealed class BorgReader(
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        start.ArgumentList.Add("--lock-wait");
-        start.ArgumentList.Add(LockWaitSeconds);
         start.ArgumentList.Add("--log-json");
         foreach (var argument in command)
         {
             start.ArgumentList.Add(argument);
         }
 
-        start.ArgumentList.Add(Location(target));
+        start.ArgumentList.Add(location);
+        foreach (var argument in trailing ?? [])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
         start.Environment["BORG_BASE_DIR"] = BaseDirectory;
         start.Environment["BORG_PASSPHRASE"] = secrets.Passphrase;
         start.Environment["BORG_DISPLAY_PASSPHRASE"] = "no";
@@ -76,66 +179,102 @@ internal sealed class BorgReader(
         }
 
         string? keyFile = null;
+        if (secrets.KeyFile is { } key)
+        {
+            var keys = Path.Combine(BaseDirectory, "keyfiles");
+            Directory.CreateDirectory(keys);
+            keyFile = Path.Combine(keys, Guid.NewGuid().ToString("N"));
+            await File.WriteAllTextAsync(keyFile, string.Empty, cancellationToken);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(keyFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+
+            await File.WriteAllTextAsync(keyFile, key, cancellationToken);
+            start.Environment["BORG_KEY_FILE"] = keyFile;
+        }
+
         try
         {
-            if (secrets.KeyFile is { } key)
-            {
-                var keys = Path.Combine(BaseDirectory, "keyfiles");
-                Directory.CreateDirectory(keys);
-                keyFile = Path.Combine(keys, Guid.NewGuid().ToString("N"));
-                await File.WriteAllTextAsync(keyFile, string.Empty, cancellationToken);
-                if (!OperatingSystem.IsWindows())
-                {
-                    File.SetUnixFileMode(keyFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-                }
+            var process = Process.Start(start) ?? throw new InvalidOperationException("borg did not start.");
+            process.StandardInput.Close();
+            return new BorgRun(process, keyFile);
+        }
+        catch
+        {
+            BorgRun.DeleteKey(keyFile);
+            throw;
+        }
+    }
 
-                await File.WriteAllTextAsync(keyFile, key, cancellationToken);
-                start.Environment["BORG_KEY_FILE"] = keyFile;
+    /// <summary>A running borg; disposing it ends it (if still running) and deletes a written key.</summary>
+    private sealed class BorgRun(Process process, string? keyFile) : IDisposable
+    {
+        public Process Process { get; } = process;
+
+        public static void DeleteKey(string? keyFile)
+        {
+            if (keyFile is null)
+            {
+                return;
             }
 
-            using var timer = new CancellationTokenSource(timeout);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
-            using var process = Process.Start(start) ?? throw new InvalidOperationException("borg did not start.");
-            process.StandardInput.Close();
-            var output = process.StandardOutput.ReadToEndAsync(linked.Token);
-            var error = process.StandardError.ReadToEndAsync(linked.Token);
             try
             {
-                await process.WaitForExitAsync(linked.Token);
+                File.Delete(keyFile);
             }
-            catch (OperationCanceledException)
+            catch (IOException)
             {
-                process.Kill(entireProcessTree: true);
-                throw;
             }
-
-            var json = await output;
-            var log = await error;
-            if (process.ExitCode is 0 or 1)
-            {
-                return new BorgReadResult(ParseArchives(json));
-            }
-
-            var failed = ParseError(log, process.ExitCode);
-            logger.LogDebug("borg {Command} for {Repository} failed: {Problem} {Message}", command[0], target.RepositoryId, failed.Problem, failed.Message);
-            return failed;
         }
-        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException or JsonException or InvalidOperationException)
+
+        public void Dispose()
         {
-            return BorgReadResult.Failed(BorgReadProblem.Other, exception.Message);
-        }
-        finally
-        {
-            if (keyFile is not null)
+            try
             {
-                try
+                if (!Process.HasExited)
                 {
-                    File.Delete(keyFile);
-                }
-                catch (IOException)
-                {
+                    Process.Kill(entireProcessTree: true);
                 }
             }
+            catch (InvalidOperationException)
+            {
+            }
+
+            Process.Dispose();
+            DeleteKey(keyFile);
+        }
+    }
+
+    /// <summary>One line of <c>borg list --json-lines</c>; <c>null</c> for anything else.</summary>
+    internal static ArchiveEntry? ParseEntry(string line)
+    {
+        if (!line.StartsWith('{'))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(line);
+            var item = document.RootElement;
+            if (!item.TryGetProperty("path", out var path) || path.GetString() is not { Length: > 0 } text)
+            {
+                return null;
+            }
+
+            var type = item.TryGetProperty("type", out var letter) && letter.GetString() is { Length: > 0 } t ? t[0] : '-';
+            var size = item.TryGetProperty("size", out var bytes) && bytes.ValueKind == JsonValueKind.Number ? bytes.GetInt64() : 0;
+            var modified = item.TryGetProperty("mtime", out var mtime)
+                && DateTimeOffset.TryParse(mtime.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var parsed)
+                ? parsed
+                : DateTimeOffset.MinValue;
+            var link = item.TryGetProperty("linktarget", out var target) && target.GetString() is { Length: > 0 } linkTarget ? linkTarget : null;
+            return new ArchiveEntry(text.TrimStart('/'), type, size, modified, link);
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

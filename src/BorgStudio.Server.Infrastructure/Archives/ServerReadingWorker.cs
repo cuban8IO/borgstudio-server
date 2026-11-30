@@ -9,23 +9,23 @@ namespace BorgStudio.Server.Infrastructure.Archives;
 
 /// <summary>
 /// Reads the repositories whose passphrase the server has again after a borg connection to them
-/// ended (a backup, a prune, …), so their archive list is current without anyone reporting it.
+/// ended (a backup, a prune, …), so their archive list is current without anyone reporting it; and,
+/// side by side, indexes the contents of their archives for browsing and searching.
 /// </summary>
 internal sealed class ServerReadingWorker(
     IDispatcher dispatcher,
     IBorgReader borg,
+    ArchiveIndexing indexing,
     TimeProvider timeProvider,
     ILogger<ServerReadingWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        if (!borg.IsAvailable)
-        {
-            return;
-        }
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        borg.IsAvailable ? Task.WhenAll(ReadAsync(stoppingToken), IndexAsync(stoppingToken)) : Task.CompletedTask;
 
+    private async Task ReadAsync(CancellationToken stoppingToken)
+    {
         try
         {
             using var timer = new PeriodicTimer(Interval, timeProvider);
@@ -43,6 +43,30 @@ internal sealed class ServerReadingWorker(
                 {
                     logger.LogWarning(exception, "Reading repositories failed.");
                 }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The server stops.
+        }
+    }
+
+    private async Task IndexAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    await dispatcher.SendAsync(new IndexArchivesCommand(), stoppingToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    logger.LogWarning(exception, "Indexing archives failed.");
+                }
+
+                await indexing.WaitAsync(TimeSpan.FromMinutes(10), stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

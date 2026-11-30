@@ -83,6 +83,7 @@ internal sealed class ReportArchiveListCommandHandler(StorageContext storage, IA
 /// <summary>One archive for the repository page.</summary>
 /// <param name="AddedBytes">What the archive added to the repository when it was created (from the app's backup report).</param>
 public sealed record ArchiveItem(
+    string BorgId,
     string Name,
     DateTimeOffset Start,
     string? Hostname,
@@ -138,6 +139,7 @@ internal sealed class GetRepositoryArchivesQueryHandler(StorageContext storage, 
             {
                 var backup = backups.GetValueOrDefault(a.Name);
                 return new ArchiveItem(
+                    a.BorgId,
                     a.Name,
                     a.Start,
                     a.Hostname,

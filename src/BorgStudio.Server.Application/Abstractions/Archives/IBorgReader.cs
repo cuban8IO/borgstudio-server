@@ -18,6 +18,37 @@ public interface IBorgReader
 
     /// <summary>The newest <paramref name="last"/> archives with duration and sizes (<c>borg info --last</c>; slow for big archives).</summary>
     Task<BorgReadResult> DetailsAsync(BorgTarget target, BorgSecrets secrets, int last, CancellationToken cancellationToken);
+
+    // The following read without borg's lock (--bypass-lock): they may take long, and backups go on meanwhile.
+
+    /// <summary>Everything in an archive (<c>borg list --json-lines</c>), as borg reads it.</summary>
+    /// <exception cref="BorgReadException">borg failed.</exception>
+    IAsyncEnumerable<ArchiveEntry> ListContentsAsync(BorgTarget target, BorgSecrets secrets, string archive, CancellationToken cancellationToken);
+
+    /// <summary>Writes one file of an archive to <paramref name="output"/> (<c>borg extract --stdout</c>).</summary>
+    /// <exception cref="BorgReadException">borg failed.</exception>
+    Task WriteFileAsync(BorgTarget target, BorgSecrets secrets, string archive, string path, Stream output, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes <paramref name="paths"/> of an archive as a tar stream (<c>borg export-tar</c>), the first
+    /// <paramref name="stripComponents"/> path segments dropped, gzip-compressed if <paramref name="gzip"/>.
+    /// </summary>
+    /// <exception cref="BorgReadException">borg failed.</exception>
+    Task WriteTarAsync(
+        BorgTarget target,
+        BorgSecrets secrets,
+        string archive,
+        IReadOnlyList<string> paths,
+        int stripComponents,
+        bool gzip,
+        Stream output,
+        CancellationToken cancellationToken);
+}
+
+/// <summary>borg failed while streaming (listing contents or writing a download).</summary>
+public sealed class BorgReadException(BorgReadResult result) : Exception(result.Message)
+{
+    public BorgReadResult Result { get; } = result;
 }
 
 /// <summary>Where the repository is: a folder on this server, or a path in the home of an external datastore's account.</summary>

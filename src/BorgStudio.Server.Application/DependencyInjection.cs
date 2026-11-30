@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<SshEndpoints>();
         services.AddScoped<Statistics.StatisticsRecorder>();
         services.AddScoped<Archives.ServerReader>();
+        services.AddScoped<Archives.ArchiveAccess>();
+        services.AddSingleton<Archives.ArchiveIndexing>();
         services.AddRequestHandlers(typeof(DependencyInjection).Assembly);
         return services;
     }
