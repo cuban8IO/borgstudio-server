@@ -175,10 +175,10 @@ jobs:
           # On real systems /opt belongs to root and only root writes to it; sshd insists on that.
           sudo chown root:root /opt && sudo chmod 755 /opt
           tar -xzf dist/*.tar.gz
-          sudo ./borgstudio-server/install.sh --with-shares | tee install.log
+          sudo ./borgstudio-server/install.sh | tee install.log
           grep -q "Setup code" install.log
           systemctl is-active --quiet borgstudio-server
-          systemctl is-active --quiet borgstudio-server-shares
+          test "$(systemctl is-active borgstudio-server-shares || true)" != active
           curl -fsSk -o /dev/null https://localhost:8443/setup
           test "$(sudo stat -c %a /opt/borgstudio-server/data)" = 700
 
@@ -187,6 +187,20 @@ jobs:
           code=$(sudo cat /opt/borgstudio-server/data/setup-code.txt)
           sudo ./borgstudio-server/install.sh > /dev/null
           test "$(sudo cat /opt/borgstudio-server/data/setup-code.txt)" = "$code"
+          curl -fsSk -o /dev/null https://localhost:8443/setup
+
+      # As the web interface tells administrators: shares added later, from the installation itself.
+      - name: Shares added to the installation
+        run: |
+          code=$(sudo cat /opt/borgstudio-server/data/setup-code.txt)
+          sudo /opt/borgstudio-server/install.sh --with-shares > /dev/null
+          systemctl is-active --quiet borgstudio-server
+          systemctl is-active --quiet borgstudio-server-shares
+          test -x /opt/borgstudio-server/BorgStudio.Server
+          test "$(sudo cat /opt/borgstudio-server/data/setup-code.txt)" = "$code"
+          # An update from a new archive keeps them.
+          sudo ./borgstudio-server/install.sh > /dev/null
+          systemctl is-active --quiet borgstudio-server-shares
           curl -fsSk -o /dev/null https://localhost:8443/setup
 
       # The LXC installer's status: channel stable, and the latest release found on GitHub.
