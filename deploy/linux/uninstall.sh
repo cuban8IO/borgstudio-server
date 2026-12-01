@@ -3,6 +3,8 @@
 #
 #   sudo /opt/borgstudio-server/uninstall.sh           keeps data/ and borgstudio-server.json
 #   sudo /opt/borgstudio-server/uninstall.sh --purge   also deletes them and the "borgstudio" user
+#   sudo /opt/borgstudio-server/uninstall.sh --shares  only removes mounting and SMB/NFS shares (the
+#                                                      console command "shares off"); the server stays
 set -euo pipefail
 
 INSTALL_DIR=/opt/borgstudio-server
@@ -68,29 +70,26 @@ step() {
 # ------------------------------------------------------------------------------------------------
 
 purge=0
+shares_only=0
 case "${1:-}" in
   --purge) purge=1 ;;
+  --shares) shares_only=1 ;;
   "") ;;
   *)
-    echo "Usage: $0 [--purge]" >&2
+    echo "Usage: $0 [--purge | --shares]" >&2
     exit 2
     ;;
 esac
 
-if [[ $purge -eq 1 ]]; then
+if [[ $shares_only -eq 1 ]]; then
+  banner "Removing mounting and shares (the server stays)"
+elif [[ $purge -eq 1 ]]; then
   banner "Removing the program and all data"
 else
   banner "Removing the program (data and configuration stay)"
 fi
 
 [[ $EUID -eq 0 ]] || fail "Run as root, e.g.: sudo $0"
-
-remove_service() {
-  systemctl disable --now "$SERVICE" 2> /dev/null || true
-  rm -f "/etc/systemd/system/$SERVICE.service"
-  systemctl daemon-reload
-}
-step "Stopping and removing the service $SERVICE" remove_service
 
 # The share helper unmounts everything when it stops; Samba keeps running without BorgStudio's shares.
 remove_shares() {
@@ -116,9 +115,42 @@ remove_shares() {
   fi
   systemctl reload smbd 2> /dev/null || systemctl reload smb 2> /dev/null || true
 }
+if [[ $shares_only -eq 1 ]]; then
+  if [[ -f /etc/systemd/system/borgstudio-server-shares.service ]]; then
+    step "Removing the share helper and BorgStudio's SMB/NFS shares" remove_shares
+  fi
+  echo
+  ok "Mounting and shares are removed; FUSE, Samba and the NFS server stay installed. Set up again with: shares on"
+  echo
+  exit 0
+fi
+
+remove_service() {
+  systemctl disable --now "$SERVICE" 2> /dev/null || true
+  rm -f "/etc/systemd/system/$SERVICE.service"
+  systemctl daemon-reload
+}
+step "Stopping and removing the service $SERVICE" remove_service
+
 if [[ -f /etc/systemd/system/borgstudio-server-shares.service ]]; then
   step "Removing the share helper and BorgStudio's SMB shares" remove_shares
 fi
+
+# The console commands (links to console.sh) and the status at login.
+remove_console() {
+  local link
+  for link in /usr/local/bin/borgstudio /usr/local/bin/status /usr/local/bin/shares /usr/local/bin/logs /usr/local/bin/reset-admin; do
+    if [[ -L "$link" && "$(readlink "$link")" == "$INSTALL_DIR/console.sh" ]]; then
+      rm -f "$link"
+    fi
+  done
+  rm -f /etc/profile.d/borgstudio-server.sh
+  for rc in /etc/bash.bashrc /etc/bashrc; do
+    [[ -f "$rc" ]] && sed -i '/# BorgStudio Server: status at login$/d' "$rc"
+  done
+  return 0
+}
+step "Removing the console commands" remove_console
 
 if [[ -d "$INSTALL_DIR" ]]; then
   if [[ $purge -eq 1 ]]; then
