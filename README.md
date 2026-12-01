@@ -31,6 +31,13 @@ container or VM set up with `lxc-install.sh`, the command `update` does that: it
 does nothing when the server is up to date (from the Proxmox host: `pct exec <id> -- update`). `uninstall.sh` /
 `uninstall.ps1` remove it (`--purge` / `-Purge` also deletes the data).
 
+**On the Linux console** (also `pct enter <id>` on a Proxmox host), root sees the server's status when opening a shell:
+version and whether a newer one is out (asked from GitHub for at most two seconds), the services, the address, mounting
+and shares, FUSE, borg and the free space – and the commands: `borgstudio` (a menu with all of them), `status`,
+`update` (installations made with `lxc-install.sh`), `shares on` / `shares off` (mounting archives and sharing them
+over SMB/NFS), `logs` and `reset-admin`. They are links to `/opt/borgstudio-server/console.sh`; a name another program
+already uses is left out (then `console.sh <command>`). The status at login can be turned off in the menu.
+
 **Development builds:** every change to the dev branch that passes CI is published as the pre-release
 [`dev`](https://github.com/cuban8IO/borgstudio-server/releases/tag/dev) (and the image tag `:dev`). In an LXC container
 or VM, `update --channel dev` switches to them and `update --channel stable` goes back to the releases; `update` then

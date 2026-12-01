@@ -211,6 +211,24 @@ jobs:
           grep -q "Channel:   .*stable" status.log
           grep -q "Latest release" status.log
 
+      # The console: commands as links to console.sh, and the status once when root opens a shell.
+      - name: Console commands and status at login
+        run: |
+          for name in borgstudio status shares logs reset-admin; do
+            test "$(readlink "/usr/local/bin/$name")" = /opt/borgstudio-server/console.sh
+          done
+          sudo status | tee console.log
+          grep -q "Server *● running" console.log
+          grep -q "Share helper *● running" console.log
+          grep -q "shares off" console.log
+          sudo -i bash -ic 'exit' > login.log 2>&1 || true
+          cat login.log
+          test "$(grep -c 'BorgStudio Server' login.log)" -eq 1
+          sudo mkdir -p /etc/borgstudio-server && sudo touch /etc/borgstudio-server/no-login-status
+          sudo -i bash -ic 'exit' > login.log 2>&1 || true
+          test "$(grep -c 'BorgStudio Server' login.log)" -eq 0
+          sudo rm /etc/borgstudio-server/no-login-status
+
       - name: Emergency command runs as the service user
         run: |
           sudo runuser -u borgstudio -- /opt/borgstudio-server/BorgStudio.Server reset-admin | tee reset.log || true
@@ -274,9 +292,20 @@ jobs:
           helper "{\"op\":\"unmount\",\"path\":\"$mount\"}"
           test -z "$(sudo ls -A "$mount")"
 
+      - name: Shares removed from the console
+        run: |
+          sudo shares off < /dev/null
+          test ! -e /etc/systemd/system/borgstudio-server-shares.service
+          test "$(systemctl is-active borgstudio-server-shares || true)" != active
+          systemctl is-active --quiet borgstudio-server
+          sudo status | grep -q "shares on"
+
       - name: Uninstall
         run: |
           sudo /opt/borgstudio-server/uninstall.sh
+          test ! -e /usr/local/bin/status
+          test ! -e /etc/profile.d/borgstudio-server.sh
+          if grep -q "BorgStudio Server: status at login" /etc/bash.bashrc; then exit 1; fi
           test -d /opt/borgstudio-server/data
           sudo /opt/borgstudio-server/uninstall.sh --purge 2> /dev/null || sudo ./borgstudio-server/uninstall.sh --purge
           test ! -e /opt/borgstudio-server

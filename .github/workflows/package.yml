@@ -78,7 +78,7 @@ jobs:
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: |
-          cp deploy/linux/install.sh deploy/linux/uninstall.sh staging/borgstudio-server/
+          cp deploy/linux/install.sh deploy/linux/uninstall.sh deploy/linux/console.sh staging/borgstudio-server/
           chmod +x staging/borgstudio-server/BorgStudio.Server staging/borgstudio-server/*.sh
           mkdir -p dist
           tar -czf "dist/BorgStudio.Server-$VERSION-$RID.tar.gz" -C staging borgstudio-server

@@ -305,7 +305,8 @@ set_permissions() {
   chown root:root "$INSTALL_DIR"
   find "$INSTALL_DIR" -mindepth 1 -maxdepth 1 ! -name data ! -name "$CONFIG" -exec chown -R root:root {} +
   find "$INSTALL_DIR" -mindepth 1 -maxdepth 1 ! -name data ! -name "$CONFIG" -exec chmod -R go-w {} +
-  chmod 755 "$INSTALL_DIR" "$INSTALL_DIR/BorgStudio.Server" "$INSTALL_DIR/install.sh" "$INSTALL_DIR/uninstall.sh"
+  chmod 755 "$INSTALL_DIR" "$INSTALL_DIR/BorgStudio.Server" "$INSTALL_DIR/install.sh" "$INSTALL_DIR/uninstall.sh" \
+    "$INSTALL_DIR/console.sh"
   mkdir -p "$INSTALL_DIR/data"
   chown -R "$SERVICE_USER:$SERVICE_USER" "$INSTALL_DIR/data"
   chmod 700 "$INSTALL_DIR/data"
@@ -481,7 +482,70 @@ start_service() {
 }
 step "Starting BorgStudio Server" start_service
 
-shares_state="off ($INSTALL_DIR/install.sh --with-shares)"
+# Console commands: links to console.sh, so updates bring their changes. A command of the same name
+# that is not ours (on a machine that runs more than this server) stays and that link is left out.
+CONSOLE_COMMANDS=(borgstudio status shares logs reset-admin)
+skipped=()
+for name in "${CONSOLE_COMMANDS[@]}"; do
+  link=/usr/local/bin/$name
+  if [[ -L "$link" && "$(readlink "$link")" == "$INSTALL_DIR/console.sh" ]]; then
+    continue
+  fi
+  existing=$(command -v "$name" 2> /dev/null || true)
+  if [[ -e "$link" || -L "$link" || (-n "$existing" && "$existing" != "$link") ]]; then
+    skipped+=("$name")
+    continue
+  fi
+  ln -s "$INSTALL_DIR/console.sh" "$link"
+done
+if [[ ${#skipped[@]} -gt 0 ]]; then
+  warn "Commands left out (the name is taken): ${skipped[*]} – use $INSTALL_DIR/console.sh <command>"
+fi
+
+# The status when root opens a shell: login shells (SSH) read profile.d, "pct enter" and other
+# interactive shells the system's bashrc. Shown once per session.
+write_login_status() {
+  cat > /etc/profile.d/borgstudio-server.sh << EOF
+# BorgStudio Server: the server's status when root opens an interactive shell.
+# Turned off with the menu (borgstudio) or: touch /etc/borgstudio-server/no-login-status
+case \$- in
+  *i*)
+    if [ "\$(id -u)" = 0 ] && [ -z "\${BORGSTUDIO_STATUS_SHOWN-}" ] && [ ! -e /etc/borgstudio-server/no-login-status ] \\
+      && [ -x $INSTALL_DIR/console.sh ]; then
+      BORGSTUDIO_STATUS_SHOWN=1
+      export BORGSTUDIO_STATUS_SHOWN
+      $INSTALL_DIR/console.sh status
+    fi
+    ;;
+esac
+EOF
+  local rc
+  for rc in /etc/bash.bashrc /etc/bashrc; do
+    if [[ -f "$rc" ]] && ! grep -q '# BorgStudio Server: status at login$' "$rc"; then
+      printf '%s\n' '[ -r /etc/profile.d/borgstudio-server.sh ] && . /etc/profile.d/borgstudio-server.sh # BorgStudio Server: status at login' >> "$rc"
+    fi
+  done
+  return 0
+}
+step "Setting up the console commands and the status at login" write_login_status
+
+install_whiptail() {
+  if command -v apt-get > /dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends whiptail
+  elif command -v dnf > /dev/null; then
+    dnf install -y -q newt
+  elif command -v zypper > /dev/null; then
+    zypper --non-interactive install newt
+  else
+    return 1
+  fi
+}
+# The menu (borgstudio) shows its dialogs with whiptail; everything else works without it.
+if ! command -v whiptail > /dev/null && ! step_quiet "Installing whiptail (for the menu)" install_whiptail; then
+  warn "whiptail could not be installed: the menu \"borgstudio\" is missing, the other commands work"
+fi
+
+shares_state="off (command: shares on)"
 if [[ $WITH_SHARES -eq 1 ]]; then
   shares_state="on"
 fi
@@ -499,10 +563,21 @@ facts+=(
   "SSH for borg" "port ${ssh_port:-2222}"
   "Mount + SMB" "$shares_state"
   "Configuration" "$INSTALL_DIR/$CONFIG"
-  "Log" "journalctl -u $SERVICE"
-  "Locked out" "runuser -u $SERVICE_USER -- $INSTALL_DIR/BorgStudio.Server reset-admin"
-  "Uninstall" "$INSTALL_DIR/uninstall.sh"
 )
+if [[ ${#skipped[@]} -eq 0 ]]; then
+  facts+=(
+    "Status + menu" "status, borgstudio (also shown when root logs in)"
+    "Log" "logs (journalctl -u $SERVICE)"
+    "Locked out" "reset-admin"
+  )
+else
+  facts+=(
+    "Status + menu" "$INSTALL_DIR/console.sh status, $INSTALL_DIR/console.sh borgstudio"
+    "Log" "journalctl -u $SERVICE"
+    "Locked out" "runuser -u $SERVICE_USER -- $INSTALL_DIR/BorgStudio.Server reset-admin"
+  )
+fi
+facts+=("Uninstall" "$INSTALL_DIR/uninstall.sh")
 
 if [[ -n "$previous" && "$previous" != "$version" ]]; then
   summary "BorgStudio Server updated: $previous -> $version" "${facts[@]}"

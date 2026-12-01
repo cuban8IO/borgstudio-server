@@ -319,7 +319,7 @@ facts=(
 [[ -n "$setup_code" ]] && facts+=("Setup code" "$setup_code")
 facts+=(
   "Update" "pct exec $CT_ID -- update"
-  "Console" "pct enter $CT_ID"
+  "Console" "pct enter $CT_ID (shows the status; menu: borgstudio)"
 )
 summary "BorgStudio Server $version is running" "${facts[@]}"
 info "Open the address in a browser and enter the setup code to create the first administrator."
