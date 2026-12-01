@@ -2,6 +2,7 @@
 # Installs or updates BorgStudio Server as a systemd service.
 #
 # Run as root from the unpacked archive:  sudo ./install.sh [--with-shares]
+# To add shares to an installation later:  sudo /opt/borgstudio-server/install.sh --with-shares
 #
 # The program goes to /opt/borgstudio-server and runs as the system user "borgstudio".
 # An update replaces the program files and keeps data/ and borgstudio-server.json.
@@ -134,16 +135,26 @@ summary() {
 }
 # ------------------------------------------------------------------------------------------------
 
+# Run from the installation itself (e.g. "install.sh --with-shares" to add shares later): the
+# program stays as it is, everything around it is set up again.
+IN_PLACE=0
+[[ "$SOURCE_DIR" -ef "$INSTALL_DIR" ]] && IN_PLACE=1
+
 version=$(cat "$SOURCE_DIR/VERSION" 2> /dev/null || echo "unknown")
-banner "Installing version $version"
+if [[ $IN_PLACE -eq 1 ]]; then
+  banner "Setting up version $version again"
+else
+  banner "Installing version $version"
+fi
 
 [[ $EUID -eq 0 ]] || fail "Run as root, e.g.: sudo $0"
 command -v systemctl > /dev/null || fail "systemd is required"
 [[ -x "$SOURCE_DIR/BorgStudio.Server" ]] || fail "Run this script from the unpacked BorgStudio Server archive"
-[[ "$SOURCE_DIR" != "$INSTALL_DIR" ]] || fail "Run install.sh from the new archive, not from $INSTALL_DIR"
 
 previous=$(cat "$INSTALL_DIR/VERSION" 2> /dev/null || true)
-if [[ -n "$previous" ]]; then
+if [[ $IN_PLACE -eq 1 ]]; then
+  info "Running from $INSTALL_DIR: the program stays, data and configuration too"
+elif [[ -n "$previous" ]]; then
   info "Installed: $previous – it is replaced, data and configuration stay"
 fi
 
@@ -241,7 +252,9 @@ copy_program() {
   find "$INSTALL_DIR" -mindepth 1 -maxdepth 1 ! -name data ! -name "$CONFIG" ! -name borg -exec rm -rf {} +
   (cd "$SOURCE_DIR" && tar --exclude=./data --exclude="./$CONFIG" --exclude=./borg -cf - .) | (cd "$INSTALL_DIR" && tar -xf -)
 }
-step "Copying the program to $INSTALL_DIR" copy_program
+if [[ $IN_PLACE -eq 0 ]]; then
+  step "Copying the program to $INSTALL_DIR" copy_program
+fi
 
 download() {
   if command -v curl > /dev/null; then
@@ -468,7 +481,7 @@ start_service() {
 }
 step "Starting BorgStudio Server" start_service
 
-shares_state="off (install.sh --with-shares)"
+shares_state="off ($INSTALL_DIR/install.sh --with-shares)"
 if [[ $WITH_SHARES -eq 1 ]]; then
   shares_state="on"
 fi
