@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BorgStudio Server's commands on the console, set up by install.sh as links in /usr/local/bin:
+# BorgStudio Server's commands on the console, set up by install.sh as links in /usr/bin:
 #
 #   status          the server's state, its version and the commands (also shown when root logs in)
 #   borgstudio      a menu with everything below

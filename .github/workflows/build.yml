@@ -215,8 +215,15 @@ jobs:
       - name: Console commands and status at login
         run: |
           for name in borgstudio status shares logs reset-admin; do
-            test "$(readlink "/usr/local/bin/$name")" = /opt/borgstudio-server/console.sh
+            test "$(readlink "/usr/bin/$name")" = /opt/borgstudio-server/console.sh
           done
+          # "pct enter" starts its shell with this PATH.
+          sudo env PATH=/sbin:/bin:/usr/sbin:/usr/bin bash -c 'command -v borgstudio status shares logs reset-admin'
+          # Links of 0.7.0 development builds in /usr/local/bin go with the next installation.
+          sudo ln -s /opt/borgstudio-server/console.sh /usr/local/bin/status
+          sudo /opt/borgstudio-server/install.sh > /dev/null
+          test ! -e /usr/local/bin/status
+          test "$(readlink /usr/bin/status)" = /opt/borgstudio-server/console.sh
           sudo status | tee console.log
           grep -q "Server *● running" console.log
           grep -q "Share helper *● running" console.log
@@ -303,7 +310,7 @@ jobs:
       - name: Uninstall
         run: |
           sudo /opt/borgstudio-server/uninstall.sh
-          test ! -e /usr/local/bin/status
+          test ! -e /usr/bin/status
           test ! -e /etc/profile.d/borgstudio-server.sh
           if grep -q "BorgStudio Server: status at login" /etc/bash.bashrc; then exit 1; fi
           test -d /opt/borgstudio-server/data

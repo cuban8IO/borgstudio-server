@@ -139,7 +139,7 @@ fi
 # The console commands (links to console.sh) and the status at login.
 remove_console() {
   local link
-  for link in /usr/local/bin/borgstudio /usr/local/bin/status /usr/local/bin/shares /usr/local/bin/logs /usr/local/bin/reset-admin; do
+  for link in /usr/bin/{borgstudio,status,shares,logs,reset-admin} /usr/local/bin/{borgstudio,status,shares,logs,reset-admin}; do
     if [[ -L "$link" && "$(readlink "$link")" == "$INSTALL_DIR/console.sh" ]]; then
       rm -f "$link"
     fi
