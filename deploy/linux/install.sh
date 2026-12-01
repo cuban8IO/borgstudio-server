@@ -484,15 +484,21 @@ step "Starting BorgStudio Server" start_service
 
 # Console commands: links to console.sh, so updates bring their changes. A command of the same name
 # that is not ours (on a machine that runs more than this server) stays and that link is left out.
+# In /usr/bin like "update": "pct enter" starts its shell with a PATH without /usr/local/bin.
 CONSOLE_COMMANDS=(borgstudio status shares logs reset-admin)
 skipped=()
 for name in "${CONSOLE_COMMANDS[@]}"; do
-  link=/usr/local/bin/$name
+  # 0.7.0 development builds put them into /usr/local/bin.
+  old=/usr/local/bin/$name
+  if [[ -L "$old" && "$(readlink "$old")" == "$INSTALL_DIR/console.sh" ]]; then
+    rm -f "$old"
+  fi
+  link=/usr/bin/$name
   if [[ -L "$link" && "$(readlink "$link")" == "$INSTALL_DIR/console.sh" ]]; then
     continue
   fi
   existing=$(command -v "$name" 2> /dev/null || true)
-  if [[ -e "$link" || -L "$link" || (-n "$existing" && "$existing" != "$link") ]]; then
+  if [[ -e "$link" || -L "$link" || (-n "$existing" && ! "$existing" -ef "$link") ]]; then
     skipped+=("$name")
     continue
   fi
