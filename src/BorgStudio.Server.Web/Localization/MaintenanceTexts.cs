@@ -13,6 +13,8 @@ internal sealed class MaintenanceTexts : IMaintenanceTexts
 
     public string RuleDuplicate => Strings.ErrorMaintenanceRuleDuplicate;
 
+    public string RuleOfSomeoneElse => Strings.ErrorMaintenanceRuleOfSomeoneElse;
+
     public string NoRules => Strings.ErrorMaintenanceNoRules;
 
     public string NoArchivesChosen => Strings.ErrorMaintenanceNoArchives;

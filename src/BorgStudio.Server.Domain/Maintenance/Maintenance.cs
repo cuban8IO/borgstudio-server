@@ -139,11 +139,26 @@ public sealed class MaintenanceRun
 /// Which archives prune keeps for archives whose names start with <see cref="Prefix"/> (empty: all),
 /// like <c>borg prune --glob-archives 'prefix*' --keep-…</c>. A rule with nothing to keep is invalid.
 /// </summary>
-public sealed record PruneRule(string Prefix, int Last = 0, int Daily = 0, int Weekly = 0, int Monthly = 0, int Yearly = 0, int WithinDays = 0)
+/// <param name="CreatedByUserId">
+/// Who set the rule up (e.g. a full share's app for its own backup job): that user may change it
+/// besides owners and administrators. <c>null</c> for rules of older versions.
+/// </param>
+public sealed record PruneRule(
+    string Prefix,
+    int Last = 0,
+    int Daily = 0,
+    int Weekly = 0,
+    int Monthly = 0,
+    int Yearly = 0,
+    int WithinDays = 0,
+    string? CreatedByUserId = null)
 {
     public const int PrefixMaxLength = 100;
 
     public bool KeepsSomething => Last + Daily + Weekly + Monthly + Yearly + WithinDays > 0;
+
+    /// <summary>Keeps the same archives as <paramref name="other"/> (who set them up does not matter).</summary>
+    public bool KeepsLike(PruneRule other) => this with { CreatedByUserId = null } == other with { CreatedByUserId = null };
 
     /// <summary>borg's glob for the archives the rule is about.</summary>
     public string Glob => EscapeGlob(Prefix) + "*";
@@ -190,6 +205,25 @@ public sealed class MaintenancePolicy
         PruneRules = [.. pruneRules];
         CompactAfterDeleting = compactAfterDeleting;
         (WindowStartHour, WindowEndHour) = windowStartHour is null || windowEndHour is null ? (null, null) : (windowStartHour, windowEndHour);
+    }
+
+    /// <summary>Adds the rule, or replaces the one with the same prefix (an app's rule for its backup job).</summary>
+    public void SetRule(PruneRule rule) =>
+        PruneRules = [.. PruneRules.Where(r => r.Prefix != rule.Prefix), rule];
+
+    /// <returns>Whether there was a rule with that prefix.</returns>
+    public bool RemoveRule(string prefix)
+    {
+        var count = PruneRules.Count;
+        PruneRules = [.. PruneRules.Where(r => r.Prefix != prefix)];
+        return PruneRules.Count != count;
+    }
+
+    /// <summary>How often the server checks by itself (e.g. taken over from an app); <c>null</c>: never.</summary>
+    public void SetChecks(int? checkEveryDays, int? verifyDataEveryDays)
+    {
+        CheckEveryDays = checkEveryDays;
+        VerifyDataEveryDays = verifyDataEveryDays;
     }
 
     /// <summary>Whether scheduled work may start at <paramref name="localHour"/> (a window may pass midnight, e.g. 22–6).</summary>

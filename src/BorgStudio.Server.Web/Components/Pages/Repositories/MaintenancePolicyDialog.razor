@@ -44,6 +44,10 @@
                 <MudNumericField @bind-Value="rule.Yearly" Label="@Strings.MaintenanceKeepYearly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.WithinDays" Label="@Strings.MaintenanceKeepWithin" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 9rem" />
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => rules.Remove(rule)" aria-label="@Strings.MaintenanceRemoveRule" />
+                @if (rule.CreatedBy is { } creator)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@string.Format(Strings.MaintenanceRuleBy, creator)</MudText>
+                }
             </div>
         }
         <div class="d-flex gap-2 mb-2">
@@ -126,7 +130,7 @@
         windowStart = Current.WindowStartHour ?? 1;
         windowEnd = Current.WindowEndHour ?? 6;
         compact = Current.CompactAfterDeleting;
-        rules = [.. Current.PruneRules.Select(RuleInput.From)];
+        rules = [.. Current.Rules.Select(item => RuleInput.From(item.Rule, item.CreatedBy))];
     }
 
     private void AddRule()
@@ -183,8 +187,12 @@
 
         public int WithinDays { get; set; }
 
-        public static RuleInput From(PruneRule rule) => new()
+        /// <summary>Who set the rule up (e.g. an app for its backup job); shown, not edited.</summary>
+        public string? CreatedBy { get; init; }
+
+        public static RuleInput From(PruneRule rule, string? createdBy) => new()
         {
+            CreatedBy = createdBy,
             Prefix = rule.Prefix,
             Last = rule.Last,
             Daily = rule.Daily,

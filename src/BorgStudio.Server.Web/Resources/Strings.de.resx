@@ -1962,6 +1962,12 @@
   <data name="ErrorMaintenanceRuleDuplicate" xml:space="preserve">
     <value>Zwei Regeln betreffen dieselben Archive: Gib jedes Präfix nur einmal an.</value>
   </data>
+  <data name="ErrorMaintenanceRuleOfSomeoneElse" xml:space="preserve">
+    <value>Diese Regel hat jemand anderes angelegt; ändern dürfen sie nur diese Person, der Besitzer und Administratoren.</value>
+  </data>
+  <data name="MaintenanceRuleBy" xml:space="preserve">
+    <value>von {0}</value>
+  </data>
   <data name="ErrorMaintenanceNoRules" xml:space="preserve">
     <value>Das Repository hat noch keine Aufräumregeln: Lege sie unter „Zeitplan und Regeln“ fest.</value>
   </data>

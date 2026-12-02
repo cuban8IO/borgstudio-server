@@ -24,6 +24,10 @@ public sealed record MaintenanceItem(
     int? DeletedArchives,
     long? FreedBytes);
 
+/// <summary>A prune rule with who set it up and whether the user may change it.</summary>
+/// <param name="CreatedBy">The user who set it up; <c>null</c> for rules of older versions (or a removed user).</param>
+public sealed record PruneRuleItem(PruneRule Rule, string? CreatedBy, bool CanEdit);
+
 /// <summary>A repository's maintenance: its policy, the jobs (newest first) and what the user may do.</summary>
 /// <param name="ServerReads">The server has the passphrase (else it cannot maintain the repository).</param>
 /// <param name="CanRun">The user may start jobs and delete archives (owners, administrators, full shares).</param>
@@ -40,6 +44,9 @@ public sealed record RepositoryMaintenance(
     int? WindowEndHour,
     IReadOnlyList<MaintenanceItem> Runs)
 {
+    /// <summary>The rules with who set them up and whether the user may change them.</summary>
+    public IReadOnlyList<PruneRuleItem> Rules { get; init; } = [];
+
     public MaintenanceItem? Active => Runs.FirstOrDefault(r => r.State != MaintenanceState.Done);
 
     public MaintenanceItem? LastCheck => Runs.FirstOrDefault(r => r.Kind is MaintenanceKind.Check or MaintenanceKind.VerifyData && r.State == MaintenanceState.Done
@@ -76,7 +83,13 @@ internal sealed class GetMaintenanceQueryHandler(StorageContext storage, IMainte
             policy.CompactAfterDeleting,
             policy.WindowStartHour,
             policy.WindowEndHour,
-            [.. runs.Select(r => Item(r, users))]);
+            [.. runs.Select(r => Item(r, users))])
+        {
+            Rules = [.. policy.PruneRules.Select(rule => new PruneRuleItem(
+                rule,
+                rule.CreatedByUserId is { } id && users.TryGetValue(id, out var user) ? user.UserName : null,
+                MaintenanceRights.CanEditRule(acting, repository, rule)))],
+        };
     }
 
     internal static MaintenanceItem Item(MaintenanceRun run, IReadOnlyDictionary<string, Abstractions.Accounts.AccountInfo> users) => new(
