@@ -38,12 +38,17 @@
                 <MudTextField @bind-Value="rule.Prefix" Label="@Strings.MaintenancePrefix" Variant="Variant.Outlined" Margin="Margin.Dense"
                               Style="max-width: 12rem" HelperText="@Strings.MaintenancePrefixHint" />
                 <MudNumericField @bind-Value="rule.Last" Label="@Strings.MaintenanceKeepLast" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.Hourly" Label="@Strings.MaintenanceKeepHourly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Daily" Label="@Strings.MaintenanceKeepDaily" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Weekly" Label="@Strings.MaintenanceKeepWeekly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Monthly" Label="@Strings.MaintenanceKeepMonthly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Yearly" Label="@Strings.MaintenanceKeepYearly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.WithinDays" Label="@Strings.MaintenanceKeepWithin" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 9rem" />
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => rules.Remove(rule)" aria-label="@Strings.MaintenanceRemoveRule" />
+                @if (rule.CreatedBy is { } creator)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@string.Format(Strings.MaintenanceRuleBy, creator)</MudText>
+                }
             </div>
         }
         <div class="d-flex gap-2 mb-2">
@@ -126,7 +131,7 @@
         windowStart = Current.WindowStartHour ?? 1;
         windowEnd = Current.WindowEndHour ?? 6;
         compact = Current.CompactAfterDeleting;
-        rules = [.. Current.PruneRules.Select(RuleInput.From)];
+        rules = [.. Current.Rules.Select(item => RuleInput.From(item.Rule, item.CreatedBy))];
     }
 
     private void AddRule()
@@ -173,6 +178,8 @@
 
         public int Last { get; set; }
 
+        public int Hourly { get; set; }
+
         public int Daily { get; set; }
 
         public int Weekly { get; set; }
@@ -183,10 +190,15 @@
 
         public int WithinDays { get; set; }
 
-        public static RuleInput From(PruneRule rule) => new()
+        /// <summary>Who set the rule up (e.g. an app for its backup job); shown, not edited.</summary>
+        public string? CreatedBy { get; init; }
+
+        public static RuleInput From(PruneRule rule, string? createdBy) => new()
         {
+            CreatedBy = createdBy,
             Prefix = rule.Prefix,
             Last = rule.Last,
+            Hourly = rule.Hourly,
             Daily = rule.Daily,
             Weekly = rule.Weekly,
             Monthly = rule.Monthly,
@@ -194,6 +206,6 @@
             WithinDays = rule.WithinDays,
         };
 
-        public PruneRule ToRule() => new((Prefix ?? string.Empty).Trim(), Last, Daily, Weekly, Monthly, Yearly, WithinDays);
+        public PruneRule ToRule() => new((Prefix ?? string.Empty).Trim(), Last, Daily, Weekly, Monthly, Yearly, WithinDays, Hourly: Hourly);
     }
 }

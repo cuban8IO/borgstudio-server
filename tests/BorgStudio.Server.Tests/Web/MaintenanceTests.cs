@@ -287,4 +287,20 @@ public sealed class MaintenanceTests
         Assert.Equal(kept, plan.Where(d => d.Concerned && d.Keep).Select(d => d.Name));
         Assert.False(plan.Single(d => d.Name == "c4.checkpoint").Concerned);
     }
+
+    [Fact]
+    public void PrunePlanner_KeepsTheNewestOfEachHour()
+    {
+        // Rules taken over from apps can keep hourly archives (borg's --keep-hourly).
+        var start = new DateTimeOffset(2026, 11, 15, 10, 5, 0, TimeSpan.Zero);
+        var archives = new (string, string, DateTimeOffset)[]
+        {
+            ("h1", "h1", start),
+            ("h2", "h2", start.AddMinutes(30)),
+            ("h3", "h3", start.AddHours(1)),
+            ("h4", "h4", start.AddHours(2)),
+        };
+        var plan = PrunePlanner.Plan(archives, [new PruneRule(string.Empty, Hourly: 2)]);
+        Assert.Equal(["h4", "h3"], plan.Where(d => d.Keep).Select(d => d.Name));
+    }
 }

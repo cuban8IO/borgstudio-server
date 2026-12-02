@@ -20,10 +20,11 @@ namespace BorgStudio.Server.Web.Api;
 
 /// <summary>
 /// The interface the BorgStudio app uses (JSON over HTTPS, version 1): pairing, the repositories it
-/// can back up to, registering its SSH key, and statistics. Only what backing up needs: deleting,
-/// sharing and quotas stay in the web interface, so a lost token cannot delete anything.
+/// can back up to, registering its SSH key, statistics, and the server's maintenance of repositories it
+/// reads. Deleting repositories, sharing and quotas stay in the web interface; what a token may prune
+/// is what its user's app could prune with borg anyway (full access, not append-only).
 /// </summary>
-internal static class ApiEndpoints
+internal static partial class ApiEndpoints
 {
     public const string Prefix = "/api/v1";
 
@@ -48,6 +49,11 @@ internal static class ApiEndpoints
         secured.MapPost("/repositories/{id:guid}/reports", AddReportAsync);
         secured.MapPut("/repositories/{id:guid}/key", StoreKeyAsync);
         secured.MapDelete("/repositories/{id:guid}/key", RemoveKeyAsync);
+        secured.MapGet("/repositories/{id:guid}/maintenance", GetMaintenanceAsync);
+        secured.MapPut("/repositories/{id:guid}/maintenance/rules", SetPruneRuleAsync);
+        secured.MapDelete("/repositories/{id:guid}/maintenance/rules", RemovePruneRuleAsync);
+        secured.MapPut("/repositories/{id:guid}/maintenance/checks", SetCheckScheduleAsync);
+        secured.MapPost("/repositories/{id:guid}/maintenance/runs", StartMaintenanceAsync);
         secured.MapDelete("/device", UnpairAsync);
 
         // Unknown paths below /api answer in JSON too, not with the HTML page for "not found".

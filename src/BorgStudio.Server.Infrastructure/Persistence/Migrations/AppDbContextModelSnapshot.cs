@@ -1223,7 +1223,11 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAddOrUpdate();
 
+                            b1.Property<string>("CreatedByUserId");
+
                             b1.Property<int>("Daily");
+
+                            b1.Property<int>("Hourly");
 
                             b1.Property<int>("Last");
 

@@ -92,6 +92,7 @@ public static class PrunePlanner
             }
 
             Split(concerned, kept, "last", rule.Last, a => a.Start.UtcTicks.ToString(CultureInfo.InvariantCulture));
+            Split(concerned, kept, "hourly", rule.Hourly, a => a.Start.ToLocalTime().ToString("yyyy-MM-dd HH", CultureInfo.InvariantCulture));
             Split(concerned, kept, "daily", rule.Daily, a => a.Start.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             Split(concerned, kept, "weekly", rule.Weekly, a => $"{ISOWeek.GetYear(a.Start.LocalDateTime)}-{ISOWeek.GetWeekOfYear(a.Start.LocalDateTime)}");
             Split(concerned, kept, "monthly", rule.Monthly, a => a.Start.ToLocalTime().ToString("yyyy-MM", CultureInfo.InvariantCulture));
@@ -153,6 +154,10 @@ internal static class MaintenanceRights
 
     /// <summary>The schedule and the rules: owners and administrators.</summary>
     public static bool CanConfigure(AccountInfo acting, BackupRepository repository) => StorageContext.CanManage(acting, repository);
+
+    /// <summary>One rule: owners and administrators any, full shares the ones they set up (from their app).</summary>
+    public static bool CanEditRule(AccountInfo acting, BackupRepository repository, PruneRule rule) =>
+        CanConfigure(acting, repository) || (CanRun(acting, repository) && rule.CreatedByUserId == acting.Id);
 }
 
 /// <summary>The owner (or an administrator) sets when the server checks the repository and how it prunes.</summary>
@@ -189,14 +194,7 @@ internal sealed class SetMaintenancePolicyCommandHandler(StorageContext storage,
             errors.Add(texts.WindowInvalid);
         }
 
-        foreach (var rule in command.PruneRules)
-        {
-            if (!rule.KeepsSomething || rule.Prefix.Length > PruneRule.PrefixMaxLength
-                || new[] { rule.Last, rule.Daily, rule.Weekly, rule.Monthly, rule.Yearly, rule.WithinDays }.Any(n => n is < 0 or > 10_000))
-            {
-                errors.Add(string.Format(CultureInfo.CurrentCulture, texts.RuleInvalid, rule.Prefix.Length == 0 ? "*" : rule.Prefix + "*"));
-            }
-        }
+        errors.AddRange(command.PruneRules.SelectMany(rule => RuleErrors(rule, texts)));
 
         if (command.PruneRules.GroupBy(r => r.Prefix, StringComparer.Ordinal).Any(g => g.Count() > 1))
         {
@@ -215,8 +213,137 @@ internal sealed class SetMaintenancePolicyCommandHandler(StorageContext storage,
             maintenance.Add(policy);
         }
 
-        policy.Set(command.CheckEveryDays, command.VerifyDataEveryDays, command.PruneRules.Select(r => r with { Prefix = r.Prefix.Trim() }),
+        // Who set a rule up stays (an app's rule edited on the page is still the app user's); new ones are the editor's.
+        var creators = policy.PruneRules.ToDictionary(r => r.Prefix, r => r.CreatedByUserId, StringComparer.Ordinal);
+        policy.Set(command.CheckEveryDays, command.VerifyDataEveryDays,
+            command.PruneRules.Select(r =>
+            {
+                var prefix = r.Prefix.Trim();
+                return r with { Prefix = prefix, CreatedByUserId = creators.TryGetValue(prefix, out var creator) ? creator : acting.Id };
+            }),
             command.CompactAfterDeleting, command.WindowStartHour, command.WindowEndHour);
+        await maintenance.SaveChangesAsync(cancellationToken);
+        return AccountResult.Success;
+    }
+
+    /// <summary>Errors of one rule (empty: fine).</summary>
+    internal static IEnumerable<string> RuleErrors(PruneRule rule, IMaintenanceTexts texts)
+    {
+        if (!rule.KeepsSomething || rule.Prefix.Length > PruneRule.PrefixMaxLength
+            || new[] { rule.Last, rule.Hourly, rule.Daily, rule.Weekly, rule.Monthly, rule.Yearly, rule.WithinDays }.Any(n => n is < 0 or > 10_000))
+        {
+            yield return string.Format(CultureInfo.CurrentCulture, texts.RuleInvalid, rule.Prefix.Length == 0 ? "*" : rule.Prefix + "*");
+        }
+    }
+}
+
+/// <summary>
+/// An app sets the rule for the archives of one of its backup jobs (by their prefix), e.g. when the
+/// server takes over cleaning up. Owners and administrators may set any rule; full shares new ones
+/// and the ones they set up themselves.
+/// </summary>
+public sealed record SetPruneRuleCommand([property: Required] string ActingUserId, Guid RepositoryId, PruneRule Rule) : ICommand<AccountResult>;
+
+internal sealed class SetPruneRuleCommandHandler(StorageContext storage, IMaintenanceStore maintenance, IMaintenanceTexts texts)
+    : ICommandHandler<SetPruneRuleCommand, AccountResult>
+{
+    public async Task<AccountResult> HandleAsync(SetPruneRuleCommand command, CancellationToken cancellationToken)
+    {
+        var acting = await storage.RequireActingAsync(command.ActingUserId, cancellationToken);
+        var repository = await storage.Store.FindRepositoryAsync(command.RepositoryId, cancellationToken);
+        if (repository is null || repository.IsDeleted || !MaintenanceRights.CanRun(acting, repository))
+        {
+            return AccountResult.Failed(storage.Texts.NoAccessToRepository);
+        }
+
+        var rule = command.Rule with { Prefix = command.Rule.Prefix.Trim() };
+        var errors = SetMaintenancePolicyCommandHandler.RuleErrors(rule, texts).ToArray();
+        if (errors.Length > 0)
+        {
+            return AccountResult.Failed(errors);
+        }
+
+        var policy = await maintenance.GetPolicyAsync(repository.Id, cancellationToken);
+        var existing = policy?.PruneRules.FirstOrDefault(r => r.Prefix == rule.Prefix);
+        if (existing is not null && !MaintenanceRights.CanEditRule(acting, repository, existing))
+        {
+            return AccountResult.Failed(texts.RuleOfSomeoneElse);
+        }
+
+        if (policy is null)
+        {
+            policy = MaintenancePolicy.Default(repository.Id);
+            maintenance.Add(policy);
+        }
+
+        policy.SetRule(rule with { CreatedByUserId = existing?.CreatedByUserId ?? acting.Id });
+        await maintenance.SaveChangesAsync(cancellationToken);
+        return AccountResult.Success;
+    }
+}
+
+/// <summary>An app removes the rule of a backup job (its archives are then kept unless another rule matches).</summary>
+public sealed record RemovePruneRuleCommand([property: Required] string ActingUserId, Guid RepositoryId, string Prefix) : ICommand<AccountResult>;
+
+internal sealed class RemovePruneRuleCommandHandler(StorageContext storage, IMaintenanceStore maintenance, IMaintenanceTexts texts)
+    : ICommandHandler<RemovePruneRuleCommand, AccountResult>
+{
+    public async Task<AccountResult> HandleAsync(RemovePruneRuleCommand command, CancellationToken cancellationToken)
+    {
+        var acting = await storage.RequireActingAsync(command.ActingUserId, cancellationToken);
+        var repository = await storage.Store.FindRepositoryAsync(command.RepositoryId, cancellationToken);
+        if (repository is null || repository.IsDeleted || !MaintenanceRights.CanRun(acting, repository))
+        {
+            return AccountResult.Failed(storage.Texts.NoAccessToRepository);
+        }
+
+        var policy = await maintenance.GetPolicyAsync(repository.Id, cancellationToken);
+        var prefix = command.Prefix.Trim();
+        if (policy?.PruneRules.FirstOrDefault(r => r.Prefix == prefix) is not { } existing)
+        {
+            return AccountResult.Success;
+        }
+
+        if (!MaintenanceRights.CanEditRule(acting, repository, existing))
+        {
+            return AccountResult.Failed(texts.RuleOfSomeoneElse);
+        }
+
+        policy.RemoveRule(prefix);
+        await maintenance.SaveChangesAsync(cancellationToken);
+        return AccountResult.Success;
+    }
+}
+
+/// <summary>How often the server checks the repository by itself – e.g. the interval an app used before the server took over.</summary>
+public sealed record SetCheckScheduleCommand([property: Required] string ActingUserId, Guid RepositoryId, int? CheckEveryDays, int? VerifyDataEveryDays)
+    : ICommand<AccountResult>;
+
+internal sealed class SetCheckScheduleCommandHandler(StorageContext storage, IMaintenanceStore maintenance, IMaintenanceTexts texts)
+    : ICommandHandler<SetCheckScheduleCommand, AccountResult>
+{
+    public async Task<AccountResult> HandleAsync(SetCheckScheduleCommand command, CancellationToken cancellationToken)
+    {
+        var acting = await storage.RequireActingAsync(command.ActingUserId, cancellationToken);
+        var repository = await storage.Store.FindRepositoryAsync(command.RepositoryId, cancellationToken);
+        if (repository is null || repository.IsDeleted || !MaintenanceRights.CanConfigure(acting, repository))
+        {
+            return AccountResult.Failed(storage.Texts.NoAccessToRepository);
+        }
+
+        if (command.CheckEveryDays is < 1 or > 365 || command.VerifyDataEveryDays is < 1 or > 365)
+        {
+            return AccountResult.Failed(texts.IntervalInvalid);
+        }
+
+        var policy = await maintenance.GetPolicyAsync(repository.Id, cancellationToken);
+        if (policy is null)
+        {
+            policy = MaintenancePolicy.Default(repository.Id);
+            maintenance.Add(policy);
+        }
+
+        policy.SetChecks(command.CheckEveryDays, command.VerifyDataEveryDays);
         await maintenance.SaveChangesAsync(cancellationToken);
         return AccountResult.Success;
     }
@@ -233,6 +360,9 @@ public interface IMaintenanceTexts
     string RuleInvalid { get; }
 
     string RuleDuplicate { get; }
+
+    /// <summary>A full share may only change the rules it set up itself.</summary>
+    string RuleOfSomeoneElse { get; }
 
     string NoRules { get; }
 

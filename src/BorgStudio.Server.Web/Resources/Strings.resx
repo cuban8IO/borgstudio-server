@@ -1962,6 +1962,12 @@
   <data name="ErrorMaintenanceRuleDuplicate" xml:space="preserve">
     <value>Two rules are about the same archives: give each prefix once.</value>
   </data>
+  <data name="ErrorMaintenanceRuleOfSomeoneElse" xml:space="preserve">
+    <value>This rule was set up by someone else; only they, the owner and administrators may change it.</value>
+  </data>
+  <data name="MaintenanceRuleBy" xml:space="preserve">
+    <value>by {0}</value>
+  </data>
   <data name="ErrorMaintenanceNoRules" xml:space="preserve">
     <value>The repository has no prune rules yet: set them under “Schedule and rules”.</value>
   </data>
@@ -2099,6 +2105,9 @@
   </data>
   <data name="MaintenanceKeepDaily" xml:space="preserve">
     <value>daily</value>
+  </data>
+  <data name="MaintenanceKeepHourly" xml:space="preserve">
+    <value>hourly</value>
   </data>
   <data name="MaintenanceKeepWeekly" xml:space="preserve">
     <value>weekly</value>
