@@ -38,6 +38,7 @@
                 <MudTextField @bind-Value="rule.Prefix" Label="@Strings.MaintenancePrefix" Variant="Variant.Outlined" Margin="Margin.Dense"
                               Style="max-width: 12rem" HelperText="@Strings.MaintenancePrefixHint" />
                 <MudNumericField @bind-Value="rule.Last" Label="@Strings.MaintenanceKeepLast" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
+                <MudNumericField @bind-Value="rule.Hourly" Label="@Strings.MaintenanceKeepHourly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Daily" Label="@Strings.MaintenanceKeepDaily" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Weekly" Label="@Strings.MaintenanceKeepWeekly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
                 <MudNumericField @bind-Value="rule.Monthly" Label="@Strings.MaintenanceKeepMonthly" Min="0" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 7rem" />
@@ -177,6 +178,8 @@
 
         public int Last { get; set; }
 
+        public int Hourly { get; set; }
+
         public int Daily { get; set; }
 
         public int Weekly { get; set; }
@@ -195,6 +198,7 @@
             CreatedBy = createdBy,
             Prefix = rule.Prefix,
             Last = rule.Last,
+            Hourly = rule.Hourly,
             Daily = rule.Daily,
             Weekly = rule.Weekly,
             Monthly = rule.Monthly,
@@ -202,6 +206,6 @@
             WithinDays = rule.WithinDays,
         };
 
-        public PruneRule ToRule() => new((Prefix ?? string.Empty).Trim(), Last, Daily, Weekly, Monthly, Yearly, WithinDays);
+        public PruneRule ToRule() => new((Prefix ?? string.Empty).Trim(), Last, Daily, Weekly, Monthly, Yearly, WithinDays, Hourly: Hourly);
     }
 }

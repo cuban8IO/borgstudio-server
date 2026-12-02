@@ -1227,6 +1227,8 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("Daily");
 
+                            b1.Property<int>("Hourly");
+
                             b1.Property<int>("Last");
 
                             b1.Property<int>("Monthly");

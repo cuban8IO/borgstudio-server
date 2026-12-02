@@ -92,6 +92,7 @@ public static class PrunePlanner
             }
 
             Split(concerned, kept, "last", rule.Last, a => a.Start.UtcTicks.ToString(CultureInfo.InvariantCulture));
+            Split(concerned, kept, "hourly", rule.Hourly, a => a.Start.ToLocalTime().ToString("yyyy-MM-dd HH", CultureInfo.InvariantCulture));
             Split(concerned, kept, "daily", rule.Daily, a => a.Start.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             Split(concerned, kept, "weekly", rule.Weekly, a => $"{ISOWeek.GetYear(a.Start.LocalDateTime)}-{ISOWeek.GetWeekOfYear(a.Start.LocalDateTime)}");
             Split(concerned, kept, "monthly", rule.Monthly, a => a.Start.ToLocalTime().ToString("yyyy-MM", CultureInfo.InvariantCulture));
@@ -229,7 +230,7 @@ internal sealed class SetMaintenancePolicyCommandHandler(StorageContext storage,
     internal static IEnumerable<string> RuleErrors(PruneRule rule, IMaintenanceTexts texts)
     {
         if (!rule.KeepsSomething || rule.Prefix.Length > PruneRule.PrefixMaxLength
-            || new[] { rule.Last, rule.Daily, rule.Weekly, rule.Monthly, rule.Yearly, rule.WithinDays }.Any(n => n is < 0 or > 10_000))
+            || new[] { rule.Last, rule.Hourly, rule.Daily, rule.Weekly, rule.Monthly, rule.Yearly, rule.WithinDays }.Any(n => n is < 0 or > 10_000))
         {
             yield return string.Format(CultureInfo.CurrentCulture, texts.RuleInvalid, rule.Prefix.Length == 0 ? "*" : rule.Prefix + "*");
         }

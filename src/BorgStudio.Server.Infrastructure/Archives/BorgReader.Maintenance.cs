@@ -47,6 +47,7 @@ internal sealed partial class BorgReader : IBorgMaintenance
         }
 
         Keep("--keep-last", rule.Last);
+        Keep("--keep-hourly", rule.Hourly);
         Keep("--keep-daily", rule.Daily);
         Keep("--keep-weekly", rule.Weekly);
         Keep("--keep-monthly", rule.Monthly);

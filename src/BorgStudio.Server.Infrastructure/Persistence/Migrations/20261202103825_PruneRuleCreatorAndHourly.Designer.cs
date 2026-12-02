@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261202103157_PruneRuleCreator")]
-    partial class PruneRuleCreator
+    [Migration("20261202103825_PruneRuleCreatorAndHourly")]
+    partial class PruneRuleCreatorAndHourly
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1229,6 +1229,8 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                             b1.Property<string>("CreatedByUserId");
 
                             b1.Property<int>("Daily");
+
+                            b1.Property<int>("Hourly");
 
                             b1.Property<int>("Last");
 

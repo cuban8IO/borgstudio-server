@@ -5,7 +5,7 @@
 namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class PruneRuleCreator : Migration
+    public partial class PruneRuleCreatorAndHourly : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

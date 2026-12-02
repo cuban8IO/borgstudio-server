@@ -43,10 +43,11 @@ internal static partial class ApiEndpoints
         int Yearly,
         int WithinDays,
         string? CreatedBy,
-        bool CanEdit);
+        bool CanEdit,
+        int Hourly);
 
     /// <summary>The rule for the archives starting with <paramref name="Prefix"/> (an app's backup job: "job-computer-").</summary>
-    public sealed record PruneRuleRequest(string Prefix, int Last, int Daily, int Weekly, int Monthly, int Yearly, int WithinDays);
+    public sealed record PruneRuleRequest(string Prefix, int Last, int Daily, int Weekly, int Monthly, int Yearly, int WithinDays, int Hourly = 0);
 
     public sealed record CheckScheduleRequest(int? CheckEveryDays, int? VerifyDataEveryDays);
 
@@ -85,7 +86,8 @@ internal static partial class ApiEndpoints
                 item.Rule.Yearly,
                 item.Rule.WithinDays,
                 item.CreatedBy,
-                item.CanEdit))],
+                item.CanEdit,
+                item.Rule.Hourly))],
             lastCheck,
             running));
     }
@@ -93,7 +95,8 @@ internal static partial class ApiEndpoints
     private static async Task<Results<NoContent, JsonHttpResult<ApiError>>> SetPruneRuleAsync(
         Guid id, PruneRuleRequest request, IDispatcher dispatcher, HttpContext context)
     {
-        var rule = new PruneRule(request.Prefix ?? string.Empty, request.Last, request.Daily, request.Weekly, request.Monthly, request.Yearly, request.WithinDays);
+        var rule = new PruneRule(request.Prefix ?? string.Empty, request.Last, request.Daily, request.Weekly, request.Monthly, request.Yearly, request.WithinDays,
+            Hourly: request.Hourly);
         return Answer(await dispatcher.SendAsync(new SetPruneRuleCommand(UserId(context.User), id, rule)));
     }
 

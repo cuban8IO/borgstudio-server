@@ -151,11 +151,12 @@ public sealed record PruneRule(
     int Monthly = 0,
     int Yearly = 0,
     int WithinDays = 0,
-    string? CreatedByUserId = null)
+    string? CreatedByUserId = null,
+    int Hourly = 0)
 {
     public const int PrefixMaxLength = 100;
 
-    public bool KeepsSomething => Last + Daily + Weekly + Monthly + Yearly + WithinDays > 0;
+    public bool KeepsSomething => Last + Hourly + Daily + Weekly + Monthly + Yearly + WithinDays > 0;
 
     /// <summary>Keeps the same archives as <paramref name="other"/> (who set them up does not matter).</summary>
     public bool KeepsLike(PruneRule other) => this with { CreatedByUserId = null } == other with { CreatedByUserId = null };

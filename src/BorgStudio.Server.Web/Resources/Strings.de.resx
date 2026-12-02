@@ -2106,6 +2106,9 @@
   <data name="MaintenanceKeepDaily" xml:space="preserve">
     <value>täglich</value>
   </data>
+  <data name="MaintenanceKeepHourly" xml:space="preserve">
+    <value>stündlich</value>
+  </data>
   <data name="MaintenanceKeepWeekly" xml:space="preserve">
     <value>wöchentlich</value>
   </data>
