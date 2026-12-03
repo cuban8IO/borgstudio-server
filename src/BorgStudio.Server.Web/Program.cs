@@ -63,6 +63,7 @@ builder.Services.AddSingleton<IAccountTexts, AccountTexts>();
 builder.Services.AddSingleton<IStorageTexts, StorageTexts>();
 builder.Services.AddSingleton<BorgStudio.Server.Application.Maintenance.IMaintenanceTexts, MaintenanceTexts>();
 builder.Services.AddSingleton<BorgStudio.Server.Application.Shares.ISharesTexts, SharesTexts>();
+builder.Services.AddSingleton<BorgStudio.Server.Application.Notifications.INotificationTexts, NotificationTexts>();
 builder.Services.AddSingleton<RecoveryCodeFlash>();
 builder.Services.AddWebAuthentication(ServerPaths.FromConfiguration(builder.Configuration));
 

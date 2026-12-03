@@ -1,0 +1,143 @@
+@using BorgStudio.Server.Application.Notifications
+@using BorgStudio.Server.Domain.Notifications
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+
+@* The mail server notifications go out through; set up once by an administrator. *@
+<MudPaper Outlined="true" Class="pa-4">
+    <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.MailTitle</MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">@Strings.MailIntro</MudText>
+    <FormErrors Errors="errors" />
+    <div class="d-flex flex-wrap gap-2">
+        <MudTextField @bind-Value="host" Label="@Strings.MailHost" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Placeholder="smtp.example.org" MaxLength="MailServer.MaxHostLength" Style="min-width: 14rem" Class="flex-grow-1" />
+        <MudNumericField @bind-Value="port" Label="@Strings.MailPort" Min="1" Max="65535" Variant="Variant.Outlined" Margin="Margin.Dense"
+                         Style="max-width: 8rem" HideSpinButtons="true" />
+    </div>
+    <MudSelect T="SmtpSecurity" @bind-Value="security" Label="@Strings.MailSecurity" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2">
+        <MudSelectItem Value="SmtpSecurity.Auto">@Strings.MailSecurityAuto</MudSelectItem>
+        <MudSelectItem Value="SmtpSecurity.StartTls">STARTTLS</MudSelectItem>
+        <MudSelectItem Value="SmtpSecurity.SslOnConnect">@Strings.MailSecuritySsl</MudSelectItem>
+        <MudSelectItem Value="SmtpSecurity.None">@Strings.MailSecurityNone</MudSelectItem>
+    </MudSelect>
+    <MudTextField @bind-Value="userName" Label="@Strings.MailUserName" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2"
+                  MaxLength="MailServer.MaxUserNameLength" autocomplete="off" />
+    <MudTextField @bind-Value="password" Label="@Strings.MailPassword" InputType="InputType.Password" Variant="Variant.Outlined"
+                  Margin="Margin.Dense" Class="mt-2" autocomplete="new-password"
+                  HelperText="@(current?.HasPassword == true ? Strings.MailPasswordKept : null)" />
+    <MudTextField @bind-Value="from" Label="@Strings.MailFrom" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2"
+                  MaxLength="MailServer.MaxAddressLength" HelperText="@Strings.MailFromHint" />
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy">@Strings.Save</MudButton>
+        @if (current is not null)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="RemoveAsync" Disabled="busy">@Strings.MailRemove</MudButton>
+        }
+    </div>
+
+    @if (current is not null)
+    {
+        <MudDivider Class="my-4" />
+        <FormErrors Errors="testErrors" />
+        <div class="d-flex flex-wrap align-center gap-2">
+            <MudTextField @bind-Value="testTo" Label="@Strings.MailTestTo" InputType="InputType.Email" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Style="min-width: 14rem" Class="flex-grow-1" />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="TestAsync" Disabled="busy || string.IsNullOrWhiteSpace(testTo)">
+                @Strings.NotificationSendTest
+            </MudButton>
+        </div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    /// <summary>Where the test goes unless changed: the administrator's own address.</summary>
+    [Parameter]
+    public string? OwnEmail { get; set; }
+
+    private MailServerInfo? current;
+    private string? host;
+    private int port = 587;
+    private SmtpSecurity security = SmtpSecurity.Auto;
+    private string? userName;
+    private string? password;
+    private string? from;
+    private string? testTo;
+    private IReadOnlyList<string>? errors;
+    private IReadOnlyList<string>? testErrors;
+    private bool busy;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+        testTo ??= OwnEmail;
+    }
+
+    private async Task LoadAsync()
+    {
+        current = await Dispatcher.QueryAsync(new GetMailServerQuery(ActingUserId));
+        host = current?.Host;
+        port = current?.Port ?? 587;
+        security = current?.Security ?? SmtpSecurity.Auto;
+        userName = current?.UserName;
+        from = current?.From;
+        password = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        try
+        {
+            // An empty password field keeps the stored password; without a user name there is none.
+            var result = await Dispatcher.SendAsync(new SetMailServerCommand(
+                ActingUserId, host, port, security, userName, string.IsNullOrEmpty(password) ? null : password, from));
+            errors = result.Errors;
+            if (result.Succeeded)
+            {
+                Snackbar.Add(Strings.MailSaved, Severity.Success);
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        busy = true;
+        try
+        {
+            await Dispatcher.SendAsync(new SetMailServerCommand(ActingUserId, null, 587, SmtpSecurity.Auto, null, null, null));
+            errors = testErrors = null;
+            Snackbar.Add(Strings.MailRemoved, Severity.Success);
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task TestAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new SendTestMailCommand(ActingUserId, testTo));
+            testErrors = result.Errors;
+            if (result.Succeeded)
+            {
+                Snackbar.Add(Strings.NotificationTestSent, Severity.Success);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

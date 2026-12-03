@@ -407,6 +407,41 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                     b.ToTable("MaintenanceRuns", (string)null);
                 });
 
+            modelBuilder.Entity("BorgStudio.Server.Domain.Notifications.NotificationSettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("AllRepositories")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EmailAddress")
+                        .HasMaxLength(254)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EmailEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.PrimitiveCollection<string>("Events")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("SharedRepositories")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("SummaryTime")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("NotificationSettings", (string)null);
+                });
+
             modelBuilder.Entity("BorgStudio.Server.Domain.Settings.ServerSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -1264,6 +1299,87 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .HasForeignKey("RepositoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Notifications.NotificationSettings", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("BorgStudio.Server.Domain.Notifications.WebhookTarget", "Webhooks", b1 =>
+                        {
+                            b1.Property<string>("NotificationSettingsUserId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<bool>("Enabled");
+
+                            b1.Property<int>("Format");
+
+                            b1.Property<string>("HeaderName");
+
+                            b1.Property<Guid>("Id");
+
+                            b1.Property<string>("Name")
+                                .IsRequired();
+
+                            b1.Property<string>("ProtectedHeaderValue");
+
+                            b1.Property<string>("ProtectedUrl")
+                                .IsRequired();
+
+                            b1.HasKey("NotificationSettingsUserId", "__synthesizedOrdinal");
+
+                            b1.ToTable("NotificationSettings");
+
+                            b1
+                                .ToJson("Webhooks")
+                                .HasColumnType("TEXT");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NotificationSettingsUserId");
+                        });
+
+                    b.Navigation("Webhooks");
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Settings.ServerSettings", b =>
+                {
+                    b.OwnsOne("BorgStudio.Server.Domain.Notifications.MailServer", "Mail", b1 =>
+                        {
+                            b1.Property<int>("ServerSettingsId");
+
+                            b1.Property<string>("From")
+                                .IsRequired();
+
+                            b1.Property<string>("Host")
+                                .IsRequired();
+
+                            b1.Property<int>("Port");
+
+                            b1.Property<string>("ProtectedPassword");
+
+                            b1.Property<int>("Security");
+
+                            b1.Property<string>("UserName");
+
+                            b1.HasKey("ServerSettingsId");
+
+                            b1.ToTable("ServerSettings");
+
+                            b1
+                                .ToJson("Mail")
+                                .HasColumnType("TEXT");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ServerSettingsId");
+                        });
+
+                    b.Navigation("Mail");
                 });
 
             modelBuilder.Entity("BorgStudio.Server.Domain.Shares.ArchiveMount", b =>

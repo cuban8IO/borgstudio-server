@@ -80,6 +80,10 @@ public static class DependencyInjection
         services.AddHostedService(provider => provider.GetRequiredService<SshServer>());
 
         services.AddHttpClient<IReleaseFeed, GitHubReleaseFeed>(GitHubReleaseFeed.Configure);
+
+        services.AddScoped<BorgStudio.Server.Application.Abstractions.Notifications.INotificationStore, NotificationStore>();
+        services.AddSingleton<BorgStudio.Server.Application.Abstractions.Notifications.INotificationSecrets, Notifications.NotificationSecrets>();
+        services.AddHttpClient<BorgStudio.Server.Application.Abstractions.Notifications.INotificationSender, Notifications.NotificationSender>();
         services.AddSingleton<IChangelogSource, EmbeddedChangelog>();
         services.AddSingleton<IInstallationInfo, InstallationInfo>();
         services.AddHostedService<UpdateCheckWorker>();

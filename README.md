@@ -130,6 +130,17 @@ such as `BorgStudio__Http__Enabled=true`.
   per hour and a year per day. Storage history: one point per day for two years; connections and reports: one year
   and two years.
 
+## Notifications
+
+- **E-mail:** an administrator sets up the mail server once under *Settings* (SMTP with STARTTLS or SSL/TLS, optional
+  login; the password is stored encrypted) and can send a test e-mail.
+- **Per user** (*Notifications*): e-mail to the account's address or another one, and up to ten webhooks – ntfy,
+  Gotify, Discord, Slack or the server's own JSON, with an optional token header. URLs and tokens are stored
+  encrypted. Each channel has a *Send test* button.
+- **What about:** overdue backups, failed backups, failed checks and clean-ups the server ran, and storage running low –
+  each can be switched off, plus the time of the daily summary. Administrators hear about every repository unless they
+  limit it to their own; users can also hear about their computers' backups in repositories shared with them.
+
 ## Development
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). The solution follows Clean Architecture:

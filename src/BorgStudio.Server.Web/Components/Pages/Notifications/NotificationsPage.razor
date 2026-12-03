@@ -1,0 +1,256 @@
+@page "/notifications"
+@using System.Globalization
+@using System.Security.Claims
+@using BorgStudio.Server.Application.Notifications
+@using BorgStudio.Server.Domain.Notifications
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<AppPageTitle Title="@Strings.NavNotifications" />
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Strings.NavNotifications</MudText>
+<MudText Typo="Typo.body1" Class="mb-4">@Strings.NotificationsIntro</MudText>
+
+@if (settings is null)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+    return;
+}
+
+<MudGrid>
+    <MudItem xs="12" md="6">
+        <MudPaper Outlined="true" Class="pa-4 h-100">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.NotificationsEventsTitle</MudText>
+            <FormErrors Errors="errors" />
+            @foreach (var option in EventOptions)
+            {
+                <MudCheckBox T="bool" Value="events.Contains(option.Event)" ValueChanged="on => Toggle(option.Event, on)" Color="Color.Primary"
+                             Label="@option.Label" Dense="true" />
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block ml-8 mb-2">@option.Hint</MudText>
+            }
+            <MudTimePicker @bind-Time="summaryTime" Label="@Strings.NotificationsSummaryTime" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           AmPm="@AmPm" Class="mt-2" Style="max-width: 14rem" HelperText="@Strings.NotificationsSummaryHint" />
+            @if (settings.IsAdministrator)
+            {
+                <MudSwitch T="bool" @bind-Value="allRepositories" Color="Color.Primary" Class="mt-3" Label="@Strings.NotificationsAllRepositories" />
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@Strings.NotificationsAllRepositoriesHint</MudText>
+            }
+            <MudSwitch T="bool" @bind-Value="sharedRepositories" Color="Color.Primary" Class="mt-3" Label="@Strings.NotificationsShared" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">@Strings.NotificationsSharedHint</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="SaveAsync" Disabled="busy">@Strings.Save</MudButton>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Outlined="true" Class="pa-4 mb-4">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.NotificationsEmailTitle</MudText>
+            @if (!settings.MailServerConfigured)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@Strings.NotificationsMailMissing</MudAlert>
+            }
+            <MudSwitch T="bool" @bind-Value="emailEnabled" Color="Color.Primary" Label="@Strings.NotificationsEmailOn" />
+            <MudTextField @bind-Value="emailAddress" Label="@Strings.NotificationsEmailAddress" InputType="InputType.Email" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Disabled="!emailEnabled" Placeholder="@settings.AccountEmail" autocomplete="email"
+                          HelperText="@(settings.AccountEmail is { } own ? string.Format(Strings.NotificationsEmailAddressHint, own) : Strings.NotificationsEmailAddressHintNone)" />
+            <FormErrors Errors="emailTestErrors" />
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy">@Strings.Save</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => TestAsync(null)"
+                           Disabled="busy || !settings.MailServerConfigured">
+                    @Strings.NotificationSendTest
+                </MudButton>
+            </div>
+        </MudPaper>
+
+        <MudPaper Outlined="true" Class="pa-4">
+            <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.NotificationsWebhooksTitle</MudText>
+            <MudText Typo="Typo.body2" Class="mb-3">@Strings.NotificationsWebhooksIntro</MudText>
+            <FormErrors Errors="webhookErrors" />
+            @if (settings.Webhooks.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">@Strings.NotificationsWebhooksNone</MudText>
+            }
+            else
+            {
+                <MudList T="string" Dense="true" Class="mb-2">
+                    @foreach (var webhook in settings.Webhooks)
+                    {
+                        <MudListItem T="string">
+                            <div class="d-flex align-center gap-2 flex-wrap">
+                                <div class="flex-grow-1" style="min-width: 10rem">
+                                    <MudText Typo="Typo.body1">@webhook.Name</MudText>
+                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                        @FormatName(webhook.Format) · @(webhook.Enabled ? Strings.StateOn : Strings.StateOff)
+                                    </MudText>
+                                </div>
+                                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="() => TestAsync(webhook.Id)" Disabled="busy">
+                                    @Strings.NotificationSendTest
+                                </MudButton>
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="@Strings.WebhookEdit"
+                                               OnClick="() => EditAsync(webhook)" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                               aria-label="@string.Format(Strings.WebhookRemove, webhook.Name)" OnClick="() => RemoveAsync(webhook)" />
+                            </div>
+                        </MudListItem>
+                    }
+                </MudList>
+            }
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditAsync(null)"
+                       Disabled="settings.Webhooks.Count >= NotificationSettings.MaxWebhooks">
+                @Strings.WebhookAdd
+            </MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private sealed record EventOption(NotificationEvent Event, string Label, string Hint);
+
+    private static IReadOnlyList<EventOption> EventOptions =>
+    [
+        new(NotificationEvent.Overdue, Strings.NotificationEventOverdue, Strings.NotificationEventOverdueHint),
+        new(NotificationEvent.BackupFailed, Strings.NotificationEventBackupFailed, Strings.NotificationEventBackupFailedHint),
+        new(NotificationEvent.MaintenanceFailed, Strings.NotificationEventMaintenanceFailed, Strings.NotificationEventMaintenanceFailedHint),
+        new(NotificationEvent.StorageLow, Strings.NotificationEventStorageLow, Strings.NotificationEventStorageLowHint),
+    ];
+
+    private static bool AmPm => CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('t');
+
+    private string userId = string.Empty;
+    private NotificationSettingsInfo? settings;
+    private HashSet<NotificationEvent> events = [];
+    private TimeSpan? summaryTime;
+    private bool allRepositories;
+    private bool sharedRepositories;
+    private bool emailEnabled;
+    private string? emailAddress;
+    private IReadOnlyList<string>? errors;
+    private IReadOnlyList<string>? emailTestErrors;
+    private IReadOnlyList<string>? webhookErrors;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        await LoadAsync(all: true);
+    }
+
+    private async Task LoadAsync(bool all)
+    {
+        settings = await Dispatcher.QueryAsync(new GetNotificationSettingsQuery(userId));
+        if (!all)
+        {
+            return;
+        }
+
+        events = [.. settings.Events];
+        summaryTime = settings.SummaryTime.ToTimeSpan();
+        allRepositories = settings.AllRepositories;
+        sharedRepositories = settings.SharedRepositories;
+        emailEnabled = settings.EmailEnabled;
+        emailAddress = settings.EmailAddress;
+    }
+
+    private void Toggle(NotificationEvent notificationEvent, bool on)
+    {
+        if (on)
+        {
+            events.Add(notificationEvent);
+        }
+        else
+        {
+            events.Remove(notificationEvent);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new SaveNotificationSettingsCommand(
+                userId, emailEnabled, emailAddress, [.. events], TimeOnly.FromTimeSpan(summaryTime ?? NotificationSettings.DefaultSummaryTime.ToTimeSpan()),
+                allRepositories, sharedRepositories, CultureInfo.CurrentUICulture.Name));
+            errors = result.Errors;
+            if (result.Succeeded)
+            {
+                Snackbar.Add(Strings.NotificationsSaved, Severity.Success);
+                await LoadAsync(all: true);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task TestAsync(Guid? webhookId)
+    {
+        busy = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new SendTestNotificationCommand(userId, webhookId));
+            if (webhookId is null)
+            {
+                emailTestErrors = result.Errors;
+            }
+            else
+            {
+                webhookErrors = result.Errors;
+            }
+
+            if (result.Succeeded)
+            {
+                Snackbar.Add(Strings.NotificationTestSent, Severity.Success);
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task EditAsync(WebhookInfo? webhook)
+    {
+        var parameters = new DialogParameters<WebhookDialog>
+        {
+            { d => d.UserId, userId },
+            { d => d.Webhook, webhook },
+        };
+        var dialog = await DialogService.ShowAsync<WebhookDialog>(webhook is null ? Strings.WebhookAdd : Strings.WebhookEdit, parameters,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        if (await dialog.Result is { Canceled: false })
+        {
+            webhookErrors = null;
+            await LoadAsync(all: false);
+        }
+    }
+
+    private async Task RemoveAsync(WebhookInfo webhook)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            string.Format(Strings.WebhookRemove, webhook.Name),
+            Strings.WebhookRemoveConfirm,
+            yesText: Strings.Confirm,
+            cancelText: Strings.Cancel);
+        if (confirmed == true)
+        {
+            await Dispatcher.SendAsync(new RemoveWebhookCommand(userId, webhook.Id));
+            webhookErrors = null;
+            await LoadAsync(all: false);
+        }
+    }
+
+    internal static string FormatName(WebhookFormat format) => format switch
+    {
+        WebhookFormat.Ntfy => "ntfy",
+        WebhookFormat.Discord => "Discord",
+        WebhookFormat.Slack => "Slack",
+        WebhookFormat.Gotify => "Gotify",
+        _ => Strings.WebhookFormatJson,
+    };
+}

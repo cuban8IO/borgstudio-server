@@ -72,6 +72,10 @@
     <MudItem xs="12" md="8" lg="6">
         <MountSettingsCard ActingUserId="@userId" />
     </MudItem>
+
+    <MudItem xs="12" md="8" lg="6">
+        <MailServerCard ActingUserId="@userId" OwnEmail="@ownEmail" />
+    </MudItem>
 </MudGrid>
 
 @code {
@@ -92,6 +96,7 @@
     private IReadOnlyList<string>? errors;
     private bool busy;
     private string userId = string.Empty;
+    private string? ownEmail;
 
     protected override async Task OnInitializedAsync()
     {
@@ -104,6 +109,7 @@
         updateStatus = await Dispatcher.QueryAsync(new GetUpdateStatusQuery(userId));
         channel = await Dispatcher.QueryAsync(new GetUpdateChannelQuery());
         developmentBuild = (await Dispatcher.QueryAsync(new GetServerStatusQuery())).Version.IsDevelopmentBuild;
+        ownEmail = (await Dispatcher.QueryAsync(new BorgStudio.Server.Application.Accounts.GetAccountQuery(userId)))?.Email;
     }
 
     private string UpdateStatusText
