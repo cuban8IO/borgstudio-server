@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<Shares.Mounting>();
         services.AddSingleton<Archives.ArchiveIndexing>();
         services.AddSingleton<Maintenance.MaintenanceRunner>();
+        services.AddScoped<Notifications.Notifier>();
         services.AddRequestHandlers(typeof(DependencyInjection).Assembly);
         return services;
     }

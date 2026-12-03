@@ -10,6 +10,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+    <!-- E-mail for notifications (MIT). -->
+    <PackageReference Include="MailKit" Version="4.18.2" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 

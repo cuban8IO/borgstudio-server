@@ -59,6 +59,11 @@ public sealed class ServerSettings
         PublicUrl = normalized;
     }
 
+    /// <summary>The mail server for notifications; <c>null</c>: the server sends no e-mail.</summary>
+    public Notifications.MailServer? Mail { get; private set; }
+
+    public void SetMail(Notifications.MailServer? mail) => Mail = mail;
+
     /// <summary>A mounted archive is unmounted after this many minutes without use.</summary>
     public int MountIdleMinutes { get; set; } = DefaultMountIdleMinutes;
 

@@ -11,6 +11,9 @@
     <MudNavLink Href="account" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.ManageAccounts">
         @Strings.NavAccount
     </MudNavLink>
+    <MudNavLink Href="notifications" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Notifications">
+        @Strings.NavNotifications
+    </MudNavLink>
     <AuthorizeView Roles="@Roles.Administrator">
         <MudDivider Class="my-2" />
         <MudNavLink Href="users" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.People">

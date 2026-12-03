@@ -54,6 +54,9 @@ public sealed class TestServer : WebApplicationFactory<Program>
     /// <summary>Mounting and SMB shares, without root.</summary>
     public FakeShareHelper Shares { get; } = new();
 
+    /// <summary>E-mail and webhooks, without a network.</summary>
+    public FakeNotificationSender Notifications { get; } = new();
+
     public string SetupCode => Services.GetRequiredService<ISetupCodeStore>().Current
         ?? throw new InvalidOperationException("Setup is already done.");
 
@@ -99,6 +102,7 @@ public sealed class TestServer : WebApplicationFactory<Program>
             services.AddSingleton<IBorgReader>(Borg);
             services.AddSingleton<BorgStudio.Server.Application.Abstractions.Shares.IShareHelper>(Shares);
             services.AddSingleton<BorgStudio.Server.Application.Abstractions.Maintenance.IBorgMaintenance>(Borg);
+            services.AddSingleton<BorgStudio.Server.Application.Abstractions.Notifications.INotificationSender>(Notifications);
 
             // Tests run the storage work (measuring, trash, moves) themselves, at the moment they choose.
             foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker" or "MaintenanceWorker" or "MountWorker").ToList())

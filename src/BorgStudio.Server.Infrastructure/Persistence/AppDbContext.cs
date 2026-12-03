@@ -1,6 +1,7 @@
 using BorgStudio.Server.Domain.Access;
 using BorgStudio.Server.Domain.Archives;
 using BorgStudio.Server.Domain.Maintenance;
+using BorgStudio.Server.Domain.Notifications;
 using BorgStudio.Server.Domain.Settings;
 using BorgStudio.Server.Domain.Shares;
 using BorgStudio.Server.Domain.Statistics;
@@ -54,6 +55,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<ArchiveMount> ArchiveMounts => Set<ArchiveMount>();
 
     public DbSet<SmbAccount> SmbAccounts => Set<SmbAccount>();
+
+    public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -260,6 +263,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             account.HasOne<ApplicationUser>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<NotificationSettings>(settings =>
+        {
+            settings.ToTable("NotificationSettings");
+            settings.HasKey(s => s.UserId);
+            settings.Property(s => s.UserId).HasMaxLength(450);
+            settings.Property(s => s.EmailAddress).HasMaxLength(MailServer.MaxAddressLength);
+            settings.Property(s => s.Language).HasMaxLength(Domain.Notifications.NotificationSettings.MaxLanguageLength);
+            settings.OwnsMany(s => s.Webhooks, webhook => webhook.ToJson());
+            settings.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<MaintenancePolicy>(policy =>
         {
             policy.ToTable("MaintenancePolicies");
@@ -325,6 +339,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             settings.Property(s => s.PublicUrl).HasMaxLength(Domain.Settings.ServerSettings.MaxPublicUrlLength);
             settings.Property(s => s.SshPublicAddress).HasMaxLength(Domain.Settings.ServerSettings.MaxSshAddressLength);
             settings.Property(s => s.MountIdleMinutes).HasDefaultValue(Domain.Settings.ServerSettings.DefaultMountIdleMinutes);
+            settings.OwnsOne(s => s.Mail, mail => mail.ToJson());
             settings.HasData(new
             {
                 Id = Domain.Settings.ServerSettings.SingletonId,

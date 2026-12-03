@@ -1,0 +1,120 @@
+@using BorgStudio.Server.Application.Notifications
+@using BorgStudio.Server.Domain.Notifications
+@inject IDispatcher Dispatcher
+
+@* Adds or changes one of the user's webhooks. *@
+<MudDialog>
+    <DialogContent>
+        <FormErrors Errors="errors" />
+        <MudTextField @bind-Value="name" Label="@Strings.WebhookName" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      MaxLength="WebhookTarget.MaxNameLength" AutoFocus="true" />
+        <MudSelect T="WebhookFormat" Value="format" ValueChanged="FormatChanged" Label="@Strings.WebhookFormat" Variant="Variant.Outlined"
+                   Margin="Margin.Dense" Class="mt-2">
+            @foreach (var option in Enum.GetValues<WebhookFormat>())
+            {
+                <MudSelectItem Value="option">@NotificationsPage.FormatName(option)</MudSelectItem>
+            }
+        </MudSelect>
+        <MudTextField @bind-Value="url" Label="@Strings.WebhookUrl" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2"
+                      MaxLength="WebhookTarget.MaxUrlLength" HelperText="@UrlHint" autocomplete="off" />
+        @if (format is not (WebhookFormat.Discord or WebhookFormat.Slack))
+        {
+            <MudTextField @bind-Value="headerName" Label="@Strings.WebhookHeaderName" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2"
+                          MaxLength="WebhookTarget.MaxHeaderNameLength" />
+            <MudTextField @bind-Value="headerValue" Label="@Strings.WebhookHeaderValue" InputType="InputType.Password" Variant="Variant.Outlined"
+                          Margin="Margin.Dense" Class="mt-2" Disabled="string.IsNullOrWhiteSpace(headerName)" autocomplete="new-password"
+                          HelperText="@(Webhook?.HasHeaderValue == true ? Strings.WebhookHeaderValueKept : null)" />
+        }
+        <MudSwitch T="bool" @bind-Value="enabled" Color="Color.Primary" Class="mt-3" Label="@Strings.WebhookEnabled" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => MudDialog.Cancel()">@Strings.Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="busy">@Strings.Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string UserId { get; set; } = string.Empty;
+
+    /// <summary>The webhook to change; <c>null</c> adds one.</summary>
+    [Parameter]
+    public WebhookInfo? Webhook { get; set; }
+
+    private string? name;
+    private WebhookFormat format = WebhookFormat.Ntfy;
+    private string? url;
+    private string? headerName;
+    private string? headerValue;
+    private bool enabled = true;
+    private IReadOnlyList<string>? errors;
+    private bool busy;
+
+    protected override void OnInitialized()
+    {
+        if (Webhook is { } webhook)
+        {
+            name = webhook.Name;
+            format = webhook.Format;
+            url = webhook.Url;
+            headerName = webhook.HeaderName;
+            enabled = webhook.Enabled;
+        }
+        else
+        {
+            name = "ntfy";
+            headerName = WebhookTarget.SuggestedHeader(format);
+        }
+    }
+
+    private string UrlHint => format switch
+    {
+        WebhookFormat.Ntfy => Strings.WebhookUrlHintNtfy,
+        WebhookFormat.Gotify => Strings.WebhookUrlHintGotify,
+        WebhookFormat.Discord => Strings.WebhookUrlHintDiscord,
+        WebhookFormat.Slack => Strings.WebhookUrlHintSlack,
+        _ => Strings.WebhookUrlHintJson,
+    };
+
+    private void FormatChanged(WebhookFormat value)
+    {
+        // A new webhook takes the format's usual name and header, as long as the user has not typed their own.
+        if (Webhook is null && (string.IsNullOrWhiteSpace(name) || name == NotificationsPage.FormatName(format)))
+        {
+            name = NotificationsPage.FormatName(value);
+        }
+
+        if (string.IsNullOrWhiteSpace(headerName) || headerName == WebhookTarget.SuggestedHeader(format))
+        {
+            headerName = WebhookTarget.SuggestedHeader(value);
+        }
+
+        format = value;
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        try
+        {
+            var noHeader = format is WebhookFormat.Discord or WebhookFormat.Slack || string.IsNullOrWhiteSpace(headerName);
+            var result = await Dispatcher.SendAsync(new SaveWebhookCommand(
+                UserId, Webhook?.Id, name, format, url, noHeader ? null : headerName,
+                noHeader ? null : string.IsNullOrEmpty(headerValue) ? null : headerValue, enabled));
+            if (result.Succeeded)
+            {
+                MudDialog.Close(DialogResult.Ok(result.Value));
+                return;
+            }
+
+            errors = result.Errors;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

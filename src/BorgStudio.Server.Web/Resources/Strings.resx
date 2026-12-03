@@ -2310,4 +2310,235 @@
   <data name="MountsHelperNfsMissing" xml:space="preserve">
     <value>no NFS (only in a VM, a privileged container or directly on the machine)</value>
   </data>
+  <data name="ErrorMailHost" xml:space="preserve">
+    <value>Enter the mail server's host name.</value>
+  </data>
+  <data name="ErrorMailPort" xml:space="preserve">
+    <value>The port must be between 1 and 65535.</value>
+  </data>
+  <data name="ErrorMailFrom" xml:space="preserve">
+    <value>Enter a valid sender address, e.g. backup@example.org.</value>
+  </data>
+  <data name="ErrorMailNotConfigured" xml:space="preserve">
+    <value>No mail server is set up yet. An administrator sets it up under Settings.</value>
+  </data>
+  <data name="ErrorEmailAddressInvalid" xml:space="preserve">
+    <value>This is not a valid e-mail address.</value>
+  </data>
+  <data name="ErrorNoEmailAddress" xml:space="preserve">
+    <value>There is no e-mail address: enter one here or in your account.</value>
+  </data>
+  <data name="ErrorWebhookName" xml:space="preserve">
+    <value>Give the webhook a name (at most 64 characters).</value>
+  </data>
+  <data name="ErrorWebhookUrl" xml:space="preserve">
+    <value>Enter a URL starting with http:// or https://.</value>
+  </data>
+  <data name="ErrorNtfyTopic" xml:space="preserve">
+    <value>The ntfy URL needs the topic at its end, e.g. https://ntfy.sh/my-backups.</value>
+  </data>
+  <data name="ErrorHeaderName" xml:space="preserve">
+    <value>The header's name or token is not valid.</value>
+  </data>
+  <data name="ErrorTooManyWebhooks" xml:space="preserve">
+    <value>At most 10 webhooks are possible.</value>
+  </data>
+  <data name="ErrorSecretLost" xml:space="preserve">
+    <value>A stored password or address can no longer be decrypted (the server's keys changed). Please enter it again.</value>
+  </data>
+  <data name="NotificationTestTitle" xml:space="preserve">
+    <value>Test message from {0}</value>
+  </data>
+  <data name="NotificationTestBody" xml:space="preserve">
+    <value>Hello {1}, this is a test message from the BorgStudio Server "{0}". Notifications reach you here.</value>
+  </data>
+  <data name="NotificationTestSent" xml:space="preserve">
+    <value>Test message sent.</value>
+  </data>
+  <data name="NotificationSendTest" xml:space="preserve">
+    <value>Send test</value>
+  </data>
+  <data name="MailTitle" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="MailIntro" xml:space="preserve">
+    <value>The mail server the server sends notifications through. Users choose under Notifications what they receive.</value>
+  </data>
+  <data name="MailHost" xml:space="preserve">
+    <value>SMTP server</value>
+  </data>
+  <data name="MailPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="MailSecurity" xml:space="preserve">
+    <value>Encryption</value>
+  </data>
+  <data name="MailSecurityAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="MailSecuritySsl" xml:space="preserve">
+    <value>SSL/TLS (port 465)</value>
+  </data>
+  <data name="MailSecurityNone" xml:space="preserve">
+    <value>None (local network only)</value>
+  </data>
+  <data name="MailUserName" xml:space="preserve">
+    <value>User name (empty: no login)</value>
+  </data>
+  <data name="MailPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="MailPasswordKept" xml:space="preserve">
+    <value>Stored. Leave empty to keep it.</value>
+  </data>
+  <data name="MailFrom" xml:space="preserve">
+    <value>Sender</value>
+  </data>
+  <data name="MailFromHint" xml:space="preserve">
+    <value>e.g. BorgStudio &lt;backup@example.org&gt;</value>
+  </data>
+  <data name="MailSaved" xml:space="preserve">
+    <value>Mail server saved.</value>
+  </data>
+  <data name="MailRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="MailRemoved" xml:space="preserve">
+    <value>The server no longer sends e-mail.</value>
+  </data>
+  <data name="MailTestTo" xml:space="preserve">
+    <value>Test recipient</value>
+  </data>
+  <data name="NavNotifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="NotificationsIntro" xml:space="preserve">
+    <value>The server tells you about problems with your backups: right away, in a daily summary while they last, and when they are solved.</value>
+  </data>
+  <data name="NotificationsEventsTitle" xml:space="preserve">
+    <value>What about</value>
+  </data>
+  <data name="NotificationEventOverdue" xml:space="preserve">
+    <value>Overdue backups</value>
+  </data>
+  <data name="NotificationEventOverdueHint" xml:space="preserve">
+    <value>A scheduled backup did not arrive, or there was none for too long.</value>
+  </data>
+  <data name="NotificationEventBackupFailed" xml:space="preserve">
+    <value>Failed backups</value>
+  </data>
+  <data name="NotificationEventBackupFailedHint" xml:space="preserve">
+    <value>An app reported a backup that failed.</value>
+  </data>
+  <data name="NotificationEventMaintenanceFailed" xml:space="preserve">
+    <value>Failed checks and clean-ups</value>
+  </data>
+  <data name="NotificationEventMaintenanceFailedHint" xml:space="preserve">
+    <value>A check, prune or compact the server ran itself failed.</value>
+  </data>
+  <data name="NotificationEventStorageLow" xml:space="preserve">
+    <value>Storage running low</value>
+  </data>
+  <data name="NotificationEventStorageLowHint" xml:space="preserve">
+    <value>A repository nears its quota, or the server's storage runs low.</value>
+  </data>
+  <data name="NotificationsSummaryTime" xml:space="preserve">
+    <value>Daily summary at</value>
+  </data>
+  <data name="NotificationsSummaryHint" xml:space="preserve">
+    <value>Server time. It only comes while something is wrong.</value>
+  </data>
+  <data name="NotificationsAllRepositories" xml:space="preserve">
+    <value>All repositories on this server</value>
+  </data>
+  <data name="NotificationsAllRepositoriesHint" xml:space="preserve">
+    <value>As an administrator you hear about every repository. Off: only about your own.</value>
+  </data>
+  <data name="NotificationsShared" xml:space="preserve">
+    <value>Repositories shared with me</value>
+  </data>
+  <data name="NotificationsSharedHint" xml:space="preserve">
+    <value>About the backups of your computers in repositories others share with you.</value>
+  </data>
+  <data name="NotificationsSaved" xml:space="preserve">
+    <value>Notifications saved.</value>
+  </data>
+  <data name="NotificationsEmailTitle" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="NotificationsEmailOn" xml:space="preserve">
+    <value>Send e-mail</value>
+  </data>
+  <data name="NotificationsEmailAddress" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="NotificationsEmailAddressHint" xml:space="preserve">
+    <value>Empty: your account's address ({0})</value>
+  </data>
+  <data name="NotificationsEmailAddressHintNone" xml:space="preserve">
+    <value>Your account has no e-mail address; enter one here.</value>
+  </data>
+  <data name="NotificationsMailMissing" xml:space="preserve">
+    <value>No mail server is set up yet, so no e-mail goes out. An administrator sets it up under Settings.</value>
+  </data>
+  <data name="NotificationsWebhooksTitle" xml:space="preserve">
+    <value>Webhooks</value>
+  </data>
+  <data name="NotificationsWebhooksIntro" xml:space="preserve">
+    <value>Messages to ntfy, Gotify, Discord, Slack or your own scripts (JSON).</value>
+  </data>
+  <data name="NotificationsWebhooksNone" xml:space="preserve">
+    <value>No webhooks yet.</value>
+  </data>
+  <data name="WebhookAdd" xml:space="preserve">
+    <value>Add webhook</value>
+  </data>
+  <data name="WebhookEdit" xml:space="preserve">
+    <value>Edit webhook</value>
+  </data>
+  <data name="WebhookName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="WebhookFormat" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="WebhookFormatJson" xml:space="preserve">
+    <value>JSON (own scripts)</value>
+  </data>
+  <data name="WebhookUrl" xml:space="preserve">
+    <value>URL</value>
+  </data>
+  <data name="WebhookUrlHintNtfy" xml:space="preserve">
+    <value>The topic's address, e.g. https://ntfy.sh/my-backups</value>
+  </data>
+  <data name="WebhookUrlHintGotify" xml:space="preserve">
+    <value>Ends in /message, e.g. https://gotify.example.org/message</value>
+  </data>
+  <data name="WebhookUrlHintDiscord" xml:space="preserve">
+    <value>The channel's webhook URL (channel settings → Integrations)</value>
+  </data>
+  <data name="WebhookUrlHintSlack" xml:space="preserve">
+    <value>The incoming webhook's URL</value>
+  </data>
+  <data name="WebhookUrlHintJson" xml:space="preserve">
+    <value>The server posts JSON with all details there.</value>
+  </data>
+  <data name="WebhookHeaderName" xml:space="preserve">
+    <value>Header for a token (optional)</value>
+  </data>
+  <data name="WebhookHeaderValue" xml:space="preserve">
+    <value>Token</value>
+  </data>
+  <data name="WebhookHeaderValueKept" xml:space="preserve">
+    <value>Stored. Leave empty to keep it.</value>
+  </data>
+  <data name="WebhookEnabled" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="WebhookRemove" xml:space="preserve">
+    <value>Remove webhook "{0}"?</value>
+  </data>
+  <data name="WebhookRemoveConfirm" xml:space="preserve">
+    <value>Messages no longer go there.</value>
+  </data>
 </root>
