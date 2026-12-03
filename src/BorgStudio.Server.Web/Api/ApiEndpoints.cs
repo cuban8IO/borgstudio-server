@@ -5,6 +5,7 @@ using BorgStudio.Server.Application.Abstractions.Access;
 using BorgStudio.Server.Application.Abstractions.Messaging;
 using BorgStudio.Server.Application.Access;
 using BorgStudio.Server.Application.Archives;
+using BorgStudio.Server.Application.Monitoring;
 using BorgStudio.Server.Application.Settings;
 using BorgStudio.Server.Application.Statistics;
 using BorgStudio.Server.Application.Storage;
@@ -47,6 +48,7 @@ internal static partial class ApiEndpoints
         secured.MapGet("/repositories/{id:guid}", GetRepositoryAsync);
         secured.MapPut("/repositories/{id:guid}/ssh-key", SetSshKeyAsync);
         secured.MapPost("/repositories/{id:guid}/reports", AddReportAsync);
+        secured.MapPut("/repositories/{id:guid}/jobs", ReportJobsAsync);
         secured.MapPut("/repositories/{id:guid}/key", StoreKeyAsync);
         secured.MapDelete("/repositories/{id:guid}/key", RemoveKeyAsync);
         secured.MapGet("/repositories/{id:guid}/maintenance", GetMaintenanceAsync);
@@ -207,7 +209,20 @@ internal static partial class ApiEndpoints
         long? TotalCompressedSize,
         long? UniqueCompressedSize,
         string? Message,
-        IReadOnlyList<ReportedArchiveRequest>? ArchiveList = null);
+        IReadOnlyList<ReportedArchiveRequest>? ArchiveList = null,
+        JobRequest? Job = null);
+
+    /// <summary>A backup job of the app: the server watches its schedule and tells when it stops backing up.</summary>
+    /// <param name="Id">The app's id of the job.</param>
+    /// <param name="NextRunAt">Its next scheduled time; <c>null</c>: started by hand only.</param>
+    /// <param name="OverdueDays">Tell when it has not backed up for this many days; 0: never.</param>
+    public sealed record JobRequest(string Id, string Name, DateTimeOffset? NextRunAt, int OverdueDays = 0)
+    {
+        public JobFacts Facts => new(Id, Name, NextRunAt, OverdueDays);
+    }
+
+    /// <param name="Jobs">All jobs of this computer that back up into the repository (others it reported before are forgotten).</param>
+    public sealed record JobsRequest(IReadOnlyList<JobRequest> Jobs);
 
     /// <summary>One archive as <c>borg list</c> (and, where the app loaded them, <c>borg info</c>) gave it.</summary>
     /// <param name="Id">borg's archive id (64 hexadecimal characters).</param>
@@ -237,6 +252,11 @@ internal static partial class ApiEndpoints
                 || !Enum.TryParse(request.Outcome, ignoreCase: true, out outcome) || !Enum.IsDefined(outcome)))
         {
             return TypedResults.Json(new ApiError("invalid_request", "kind or outcome is unknown."), statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (request.Job is { } job && !job.Facts.IsValid)
+        {
+            return TypedResults.Json(new ApiError("invalid_request", JobRules), statusCode: StatusCodes.Status400BadRequest);
         }
 
         if (listOnly && request.ArchiveList is null)
@@ -298,11 +318,35 @@ internal static partial class ApiEndpoints
             request.TotalSize,
             request.TotalCompressedSize,
             request.UniqueCompressedSize,
-            request.Message));
+            request.Message,
+            DeviceIdOrNull(context.User),
+            request.Job?.Facts));
         return result.Succeeded
             ? TypedResults.NoContent()
             : TypedResults.Json(new ApiError("not_found", string.Join(" ", result.Errors)), statusCode: StatusCodes.Status404NotFound);
     }
+
+    private const string JobRules = "A job needs an id (at most 100 characters) and a name; overdueDays is 0 to 365.";
+
+    /// <summary>The app's backup jobs for the repository, from this computer: the server watches their schedules.</summary>
+    private static async Task<Results<NoContent, JsonHttpResult<ApiError>>> ReportJobsAsync(
+        Guid id, JobsRequest request, IDispatcher dispatcher, HttpContext context)
+    {
+        if (request.Jobs is null || request.Jobs.Count > JobReportLimit || request.Jobs.Any(j => j is null || !j.Facts.IsValid))
+        {
+            return TypedResults.Json(new ApiError("invalid_request", $"{JobRules} At most {JobReportLimit} jobs."), statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        var by = DeviceName(context.User) ?? context.User.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+        var result = await dispatcher.SendAsync(new ReportJobsCommand(
+            UserId(context.User), DeviceIdOrNull(context.User), by, id, [.. request.Jobs.Select(j => j.Facts)]));
+        return result.Succeeded
+            ? TypedResults.NoContent()
+            : TypedResults.Json(new ApiError("not_found", string.Join(" ", result.Errors)), statusCode: StatusCodes.Status404NotFound);
+    }
+
+    /// <summary>The most jobs one computer may report for a repository.</summary>
+    public const int JobReportLimit = 100;
 
     /// <summary>The most archives one report may list.</summary>
     public const int ReportArchiveListLimit = 100_000;
@@ -416,6 +460,8 @@ internal static partial class ApiEndpoints
     private static string UserId(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
     private static string? DeviceName(ClaimsPrincipal user) => user.FindFirstValue(ApiTokenAuthenticationHandler.DeviceNameClaim);
+
+    private static Guid? DeviceIdOrNull(ClaimsPrincipal user) => DeviceId(user) is var id && id != Guid.Empty ? id : null;
 
     private static Guid DeviceId(ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirstValue(ApiTokenAuthenticationHandler.DeviceClaim), out var id) ? id : Guid.Empty;

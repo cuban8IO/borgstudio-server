@@ -3,6 +3,7 @@
 @using BorgStudio.Server.Application.Statistics
 @using BorgStudio.Server.Application.Status
 @using BorgStudio.Server.Domain.Statistics
+@using BorgStudio.Server.Web.Components.Pages.Monitoring
 @using BorgStudio.Server.Web.Components.Pages.Repositories
 @using BorgStudio.Server.Web.Localization
 @inject IDispatcher Dispatcher
@@ -59,6 +60,10 @@ else
             </MudPaper>
         </MudItem>
     </MudGrid>
+
+    <div class="mb-4">
+        <ProblemsCard ActingUserId="@userId" />
+    </div>
 
     @if (overview.System is { } system)
     {
@@ -164,6 +169,7 @@ else
 
     private ServerStatus? status;
     private OverviewStatistics? overview;
+    private string userId = string.Empty;
 
     private string VersionText => status!.Version switch
     {
@@ -174,7 +180,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var userId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        userId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
         status = await Dispatcher.QueryAsync(new GetServerStatusQuery());
         overview = await Dispatcher.QueryAsync(new GetOverviewStatisticsQuery(userId));
     }

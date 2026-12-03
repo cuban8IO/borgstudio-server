@@ -1,0 +1,119 @@
+@using BorgStudio.Server.Application.Monitoring
+@using BorgStudio.Server.Domain.Statistics
+@using BorgStudio.Server.Domain.Storage
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+@inject ISnackbar Snackbar
+
+@* The jobs BorgStudio apps reported for the repository, whether they are on time, and how strict
+   the server is about them (owners and administrators can change that). *@
+@if (view is not null)
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.MonitoringTitle</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">@Strings.MonitoringIntro</MudText>
+
+        @if (view.Jobs.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">@Strings.MonitoringNoJobs</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Elevation="0" Class="mb-3">
+                <thead>
+                    <tr>
+                        <th>@Strings.MonitoringComputer</th>
+                        <th>@Strings.MonitoringJob</th>
+                        <th>@Strings.MonitoringNextRun</th>
+                        <th>@Strings.MonitoringLastBackup</th>
+                        <th>@Strings.MonitoringState</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var job in view.Jobs)
+                    {
+                        <tr>
+                            <td>@string.Format(Strings.MonitoringJobOf, job.Device, job.UserName)</td>
+                            <td>@job.Name</td>
+                            <td>@(job.NextRunAt is { } next ? Formats.When(next) : Strings.MonitoringByHand)</td>
+                            <td>@Formats.When(job.LastSuccessAt)</td>
+                            <td>
+                                @if (job.Overdue)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">@Strings.MonitoringOverdue</MudChip>
+                                }
+                                else if (job.LastOutcome == AppReportOutcome.Failed)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">@Strings.MonitoringFailed</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">@Strings.MonitoringOk</MudChip>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
+            @(view.LastBackupAt is { } last ? string.Format(Strings.MonitoringLastAny, Formats.When(last)) : Strings.MonitoringNoBackup)
+        </MudText>
+
+        @if (view.CanManage)
+        {
+            <div class="d-flex flex-wrap align-start gap-4">
+                <MudNumericField T="int" @bind-Value="tolerance" Label="@Strings.MonitoringTolerance" HelperText="@Strings.MonitoringToleranceHelp"
+                                 Min="1" Max="BackupRepository.MaxOverdueToleranceHours" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 20rem" />
+                <MudNumericField T="int?" @bind-Value="alertAfterDays" Label="@Strings.MonitoringAlertAfter" HelperText="@Strings.MonitoringAlertAfterHelp"
+                                 Min="1" Max="BackupRepository.MaxAlertAfterDays" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 20rem" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-2" OnClick="SaveAsync" Disabled="saving">@Strings.Save</MudButton>
+            </div>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Guid RepositoryId { get; set; }
+
+    private RepositoryMonitoring? view;
+    private int tolerance;
+    private int? alertAfterDays;
+    private bool saving;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        view = await Dispatcher.QueryAsync(new GetRepositoryMonitoringQuery(ActingUserId, RepositoryId));
+        tolerance = view?.ToleranceHours ?? BackupRepository.DefaultOverdueToleranceHours;
+        alertAfterDays = view?.AlertAfterDays;
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        try
+        {
+            var result = await Dispatcher.SendAsync(new SetRepositoryMonitoringCommand(ActingUserId, RepositoryId, tolerance, alertAfterDays));
+            if (result.Succeeded)
+            {
+                Snackbar.Add(Strings.SettingsSaved, Severity.Success);
+                await LoadAsync();
+            }
+            else
+            {
+                Snackbar.Add(string.Join(" ", result.Errors), Severity.Error);
+            }
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

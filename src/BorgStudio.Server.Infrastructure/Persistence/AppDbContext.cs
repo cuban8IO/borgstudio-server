@@ -1,6 +1,7 @@
 using BorgStudio.Server.Domain.Access;
 using BorgStudio.Server.Domain.Archives;
 using BorgStudio.Server.Domain.Maintenance;
+using BorgStudio.Server.Domain.Monitoring;
 using BorgStudio.Server.Domain.Notifications;
 using BorgStudio.Server.Domain.Settings;
 using BorgStudio.Server.Domain.Shares;
@@ -57,6 +58,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
     public DbSet<SmbAccount> SmbAccounts => Set<SmbAccount>();
 
     public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
+
+    public DbSet<ReportedJob> ReportedJobs => Set<ReportedJob>();
+
+    public DbSet<Problem> Problems => Set<Problem>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -210,6 +215,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             report.Property(r => r.Outcome).HasConversion<int>();
             report.Property(r => r.ArchiveName).HasMaxLength(200);
             report.Property(r => r.Message).HasMaxLength(2000);
+            report.Property(r => r.JobId).HasMaxLength(ReportedJob.MaxJobIdLength);
             report.Property(r => r.StartedAt).HasConversion(unixMilliseconds);
             report.Property(r => r.ReceivedAt).HasConversion(unixMilliseconds);
             report.HasIndex(r => new { r.RepositoryId, r.StartedAt });
@@ -272,6 +278,40 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             settings.Property(s => s.Language).HasMaxLength(Domain.Notifications.NotificationSettings.MaxLanguageLength);
             settings.OwnsMany(s => s.Webhooks, webhook => webhook.ToJson());
             settings.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ReportedJob>(job =>
+        {
+            job.ToTable("ReportedJobs");
+            job.HasKey(j => j.Id);
+            job.Property(j => j.UserId).HasMaxLength(450).IsRequired();
+            job.Property(j => j.By).HasMaxLength(100).IsRequired();
+            job.Property(j => j.JobId).HasMaxLength(ReportedJob.MaxJobIdLength).IsRequired();
+            job.Property(j => j.Name).HasMaxLength(ReportedJob.MaxNameLength).IsRequired();
+            job.Property(j => j.LastOutcome).HasConversion<int?>();
+            job.Property(j => j.NextRunAt).HasConversion(unixMilliseconds);
+            job.Property(j => j.UpdatedAt).HasConversion(unixMilliseconds);
+            job.Property(j => j.LastSuccessAt).HasConversion(unixMilliseconds);
+            job.Property(j => j.LastRunAt).HasConversion(unixMilliseconds);
+            job.HasIndex(j => new { j.RepositoryId, j.UserId, j.DeviceId, j.JobId });
+            job.HasOne<BackupRepository>().WithMany().HasForeignKey(j => j.RepositoryId).OnDelete(DeleteBehavior.Cascade);
+            job.HasOne<Device>().WithMany().HasForeignKey(j => j.DeviceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Problem>(problem =>
+        {
+            problem.ToTable("Problems");
+            problem.HasKey(p => p.Id);
+            problem.Property(p => p.Key).HasMaxLength(Problem.MaxKeyLength).IsRequired();
+            problem.Property(p => p.Kind).HasConversion<int>();
+            problem.Property(p => p.OpenedAt).HasConversion(unixMilliseconds);
+            problem.Property(p => p.UpdatedAt).HasConversion(unixMilliseconds);
+            problem.Property(p => p.ResolvedAt).HasConversion(unixMilliseconds);
+            problem.Ignore(p => p.IsOpen);
+            problem.Ignore(p => p.Event);
+            problem.OwnsOne(p => p.Facts, facts => facts.ToJson());
+            problem.HasIndex(p => new { p.ResolvedAt, p.Key });
+            problem.HasIndex(p => p.RepositoryId);
         });
 
         builder.Entity<MaintenancePolicy>(policy =>

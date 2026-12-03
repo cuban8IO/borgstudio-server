@@ -123,13 +123,16 @@ public sealed record AddAppReportCommand(
     long? TotalOriginalBytes,
     long? TotalCompressedBytes,
     long? UniqueCompressedBytes,
-    string? Message) : ICommand<AccountResult>;
+    string? Message,
+    Guid? DeviceId = null,
+    Monitoring.JobFacts? Job = null) : ICommand<AccountResult>;
 
 internal sealed class AddAppReportCommandHandler(
     StorageContext storage,
     IStatisticsStore statistics,
     Abstractions.Archives.IArchiveListStore archives,
     Abstractions.Maintenance.IMaintenanceStore maintenance,
+    Abstractions.Monitoring.IMonitoringStore monitoring,
     Maintenance.MaintenanceRunner runner) : ICommandHandler<AddAppReportCommand, AccountResult>
 {
     public async Task<AccountResult> HandleAsync(AddAppReportCommand command, CancellationToken cancellationToken)
@@ -159,7 +162,17 @@ internal sealed class AddAppReportCommandHandler(
             command.TotalOriginalBytes,
             command.TotalCompressedBytes,
             command.UniqueCompressedBytes,
-            command.Message));
+            command.Message,
+            command.Job?.Id));
+
+        // The job the run belongs to: its schedule and result, so the server notices when it stops backing up.
+        if (command.Kind == AppReportKind.Backup && command.Job is { IsValid: true } job)
+        {
+            await Monitoring.JobReporting.UpsertAsync(
+                monitoring, repository.Id, acting.Id, command.DeviceId, command.By ?? acting.UserName, job, storage.Now, cancellationToken,
+                first: reported => reported.Record(command.Outcome, command.StartedAt));
+        }
+
         await statistics.SaveChangesAsync(cancellationToken);
 
         // An app deleted archives: the server frees their space (it waits until the app has disconnected).
