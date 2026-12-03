@@ -2541,4 +2541,151 @@
   <data name="WebhookRemoveConfirm" xml:space="preserve">
     <value>Dorthin gehen dann keine Nachrichten mehr.</value>
   </data>
+  <data name="ErrorMonitoringRange" xml:space="preserve">
+    <value>Die Toleranz kann 1 bis 168 Stunden betragen, die Tage 1 bis 365.</value>
+  </data>
+  <data name="ProblemOverdue" xml:space="preserve">
+    <value>Überfällig</value>
+  </data>
+  <data name="ProblemBackupFailed" xml:space="preserve">
+    <value>Sicherung fehlgeschlagen</value>
+  </data>
+  <data name="ProblemMaintenanceFailed" xml:space="preserve">
+    <value>{0} fehlgeschlagen</value>
+  </data>
+  <data name="ProblemStorageLow" xml:space="preserve">
+    <value>Speicher wird knapp</value>
+  </data>
+  <data name="ProblemRecovered" xml:space="preserve">
+    <value>Wieder in Ordnung</value>
+  </data>
+  <data name="ProblemSubjectJob" xml:space="preserve">
+    <value>{0} auf {1}</value>
+  </data>
+  <data name="ProblemSubjectComputer" xml:space="preserve">
+    <value>{0} nach {1}</value>
+  </data>
+  <data name="ProblemSubjectUser" xml:space="preserve">
+    <value>Kontingent von {0}</value>
+  </data>
+  <data name="ProblemSubjectDatastore" xml:space="preserve">
+    <value>Datenspeicher {0}</value>
+  </data>
+  <data name="ProblemBodyMissed" xml:space="preserve">
+    <value>{0} hätte „{1}“ um {3} nach {2} sichern sollen.</value>
+  </data>
+  <data name="ProblemBodyJobDays" xml:space="preserve">
+    <value>{0} hat „{1}“ seit mehr als {3} Tagen nicht nach {2} gesichert.</value>
+  </data>
+  <data name="ProblemBodyRepositoryDays" xml:space="preserve">
+    <value>In {0} wurde seit mehr als {1} Tagen nichts gesichert.</value>
+  </data>
+  <data name="ProblemLastBackup" xml:space="preserve">
+    <value>Letzte Sicherung: {0}.</value>
+  </data>
+  <data name="ProblemNoBackupYet" xml:space="preserve">
+    <value>Noch keine Sicherung.</value>
+  </data>
+  <data name="ProblemBodyBackupFailed" xml:space="preserve">
+    <value>Die Sicherung „{0}“ von {1} nach {2} ist fehlgeschlagen ({3}).</value>
+  </data>
+  <data name="ProblemBodyComputerFailed" xml:space="preserve">
+    <value>Eine Sicherung von {0} nach {1} ist fehlgeschlagen ({2}).</value>
+  </data>
+  <data name="ProblemBodyMaintenance" xml:space="preserve">
+    <value>„{0}“ für {1} ist auf dem Server fehlgeschlagen ({2}).</value>
+  </data>
+  <data name="ProblemBodyRepositoryStorage" xml:space="preserve">
+    <value>{0} belegt {1} von {2} Kontingent ({3}).</value>
+  </data>
+  <data name="ProblemBodyUserStorage" xml:space="preserve">
+    <value>Die Repositories von {0} belegen {1} von {2} Kontingent ({3}).</value>
+  </data>
+  <data name="ProblemBodyDatastore" xml:space="preserve">
+    <value>Im Datenspeicher {0} sind noch {1} von {2} frei ({3} belegt).</value>
+  </data>
+  <data name="ProblemFullOn" xml:space="preserve">
+    <value>Bei gleichem Wachstum ist er am {0} voll.</value>
+  </data>
+  <data name="ProblemRecoveredBody" xml:space="preserve">
+    <value>Nach {0} behoben.</value>
+  </data>
+  <data name="ProblemRecoveredBodyDays" xml:space="preserve">
+    <value>Nach {0} Tagen behoben.</value>
+  </data>
+  <data name="ProblemSummaryTitleOne" xml:space="preserve">
+    <value>{0}: 1 offenes Problem</value>
+  </data>
+  <data name="ProblemSummaryTitle" xml:space="preserve">
+    <value>{0}: {1} offene Probleme</value>
+  </data>
+  <data name="ProblemSummaryLine" xml:space="preserve">
+    <value>• {0} (seit {1})</value>
+  </data>
+  <data name="ProblemsTitle" xml:space="preserve">
+    <value>Offene Probleme</value>
+  </data>
+  <data name="ProblemsNone" xml:space="preserve">
+    <value>Alles in Ordnung: Keine Sicherung ist überfällig oder fehlgeschlagen, und nirgends wird der Platz knapp.</value>
+  </data>
+  <data name="ProblemsSince" xml:space="preserve">
+    <value>seit {0}</value>
+  </data>
+  <data name="MonitoringTitle" xml:space="preserve">
+    <value>Überwachung der Sicherungen</value>
+  </data>
+  <data name="MonitoringIntro" xml:space="preserve">
+    <value>BorgStudio-Apps melden hier ihre Sicherungsaufträge. Der Server meldet, wenn ein Auftrag seinen Zeitplan verpasst – auch wenn der Rechner aus ist. Andere Clients (borgmatic, Vorta …) zählen nur für die Tage ohne Sicherung.</value>
+  </data>
+  <data name="MonitoringNoJobs" xml:space="preserve">
+    <value>Noch hat keine BorgStudio-App Aufträge für dieses Repository gemeldet.</value>
+  </data>
+  <data name="MonitoringComputer" xml:space="preserve">
+    <value>Rechner</value>
+  </data>
+  <data name="MonitoringJob" xml:space="preserve">
+    <value>Auftrag</value>
+  </data>
+  <data name="MonitoringNextRun" xml:space="preserve">
+    <value>Nächster Lauf</value>
+  </data>
+  <data name="MonitoringLastBackup" xml:space="preserve">
+    <value>Letzte Sicherung</value>
+  </data>
+  <data name="MonitoringState" xml:space="preserve">
+    <value>Zustand</value>
+  </data>
+  <data name="MonitoringByHand" xml:space="preserve">
+    <value>von Hand</value>
+  </data>
+  <data name="MonitoringOk" xml:space="preserve">
+    <value>In Ordnung</value>
+  </data>
+  <data name="MonitoringOverdue" xml:space="preserve">
+    <value>Überfällig</value>
+  </data>
+  <data name="MonitoringFailed" xml:space="preserve">
+    <value>Fehlgeschlagen</value>
+  </data>
+  <data name="MonitoringJobOf" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="MonitoringTolerance" xml:space="preserve">
+    <value>Toleranz (Stunden)</value>
+  </data>
+  <data name="MonitoringToleranceHelp" xml:space="preserve">
+    <value>So viel später darf eine geplante Sicherung kommen, bevor sie als überfällig gilt.</value>
+  </data>
+  <data name="MonitoringAlertAfter" xml:space="preserve">
+    <value>Melden nach Tagen ohne Sicherung</value>
+  </data>
+  <data name="MonitoringAlertAfterHelp" xml:space="preserve">
+    <value>Leer: nie. Zählt die Sicherungen aller Clients.</value>
+  </data>
+  <data name="MonitoringLastAny" xml:space="preserve">
+    <value>Letzte Sicherung (alle Clients): {0}</value>
+  </data>
+  <data name="MonitoringNoBackup" xml:space="preserve">
+    <value>Noch keine Sicherung durch einen Client.</value>
+  </data>
 </root>

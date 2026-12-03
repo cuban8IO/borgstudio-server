@@ -1,3 +1,5 @@
+using BorgStudio.Server.Domain.Monitoring;
+
 namespace BorgStudio.Server.Domain.Statistics;
 
 /// <summary>How long the server keeps what it measures.</summary>
@@ -300,6 +302,9 @@ public sealed class AppReport
 
     public string? Message { get; private set; }
 
+    /// <summary>The app's id of the backup job the run belongs to, if it said.</summary>
+    public string? JobId { get; private set; }
+
     public static AppReport Create(
         Guid repositoryId,
         string userId,
@@ -318,9 +323,11 @@ public sealed class AppReport
         long? totalOriginalBytes,
         long? totalCompressedBytes,
         long? uniqueCompressedBytes,
-        string? message) => new()
+        string? message,
+        string? jobId = null) => new()
     {
         Id = Guid.NewGuid(),
+        JobId = Cut(jobId, ReportedJob.MaxJobIdLength),
         RepositoryId = repositoryId,
         UserId = userId,
         By = Cut(by, 100),

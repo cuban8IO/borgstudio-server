@@ -84,6 +84,8 @@ public static class DependencyInjection
         services.AddScoped<BorgStudio.Server.Application.Abstractions.Notifications.INotificationStore, NotificationStore>();
         services.AddSingleton<BorgStudio.Server.Application.Abstractions.Notifications.INotificationSecrets, Notifications.NotificationSecrets>();
         services.AddHttpClient<BorgStudio.Server.Application.Abstractions.Notifications.INotificationSender, Notifications.NotificationSender>();
+        services.AddScoped<BorgStudio.Server.Application.Abstractions.Monitoring.IMonitoringStore, MonitoringStore>();
+        services.AddHostedService<Monitoring.MonitoringWorker>();
         services.AddSingleton<IChangelogSource, EmbeddedChangelog>();
         services.AddSingleton<IInstallationInfo, InstallationInfo>();
         services.AddHostedService<UpdateCheckWorker>();

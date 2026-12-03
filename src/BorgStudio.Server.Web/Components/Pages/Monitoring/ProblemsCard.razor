@@ -1,0 +1,52 @@
+@using BorgStudio.Server.Application.Monitoring
+@using BorgStudio.Server.Domain.Monitoring
+@using BorgStudio.Server.Web.Localization
+@inject IDispatcher Dispatcher
+
+@* The open problems the user may see: on the overview all of them, on a repository's page its own
+   (and nothing at all there while everything is fine). *@
+@if (problems is not null && (problems.Count > 0 || RepositoryId is null))
+{
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.ProblemsTitle</MudText>
+        @if (problems.Count == 0)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true">@Strings.ProblemsNone</MudAlert>
+        }
+        @foreach (var problem in problems)
+        {
+            <MudAlert Severity="@SeverityOf(problem.Kind)" Dense="true" Class="mb-2 problem">
+                <div class="d-flex flex-wrap align-baseline gap-2">
+                    <b>@ProblemTexts.Title(problem.Kind, problem.Facts)</b>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@string.Format(Strings.ProblemsSince, Formats.When(problem.OpenedAt))</MudText>
+                    @if (RepositoryId is null && problem.Facts.RepositoryId is { } repositoryId)
+                    {
+                        <MudLink Href="@($"repositories/{repositoryId}")" Typo="Typo.caption">@problem.Facts.Subject</MudLink>
+                    }
+                </div>
+                <div style="white-space: pre-line">@ProblemTexts.Body(problem.Kind, problem.Facts)</div>
+            </MudAlert>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string ActingUserId { get; set; } = string.Empty;
+
+    /// <summary>Only this repository's problems; <c>null</c>: all the user may see.</summary>
+    [Parameter]
+    public Guid? RepositoryId { get; set; }
+
+    /// <summary>The problems, when the page already has them; otherwise the card asks.</summary>
+    [Parameter]
+    public IReadOnlyList<ProblemInfo>? Problems { get; set; }
+
+    private IReadOnlyList<ProblemInfo>? problems;
+
+    protected override async Task OnParametersSetAsync() =>
+        problems = Problems ?? await Dispatcher.QueryAsync(new GetProblemsQuery(ActingUserId, RepositoryId));
+
+    private static Severity SeverityOf(ProblemKind kind) =>
+        kind is ProblemKind.BackupFailed or ProblemKind.MaintenanceFailed ? Severity.Error : Severity.Warning;
+}

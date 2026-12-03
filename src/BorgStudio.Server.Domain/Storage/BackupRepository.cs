@@ -70,6 +70,20 @@ public sealed class BackupRepository
     /// <summary>Apps may see the other users and the last access of this repository (if the server allows it at all).</summary>
     public bool ShowParticipantsInApps { get; private set; } = true;
 
+    /// <summary>Hours a scheduled backup may be late before it counts as overdue; <c>null</c>: <see cref="DefaultOverdueToleranceHours"/>.</summary>
+    public int? OverdueToleranceHours { get; private set; }
+
+    /// <summary>Tell when nothing was backed up into the repository for this many days (by any client); <c>null</c>: never.</summary>
+    public int? AlertAfterDays { get; private set; }
+
+    public const int DefaultOverdueToleranceHours = 6;
+
+    public const int MaxOverdueToleranceHours = 168;
+
+    public const int MaxAlertAfterDays = 365;
+
+    public TimeSpan OverdueTolerance => TimeSpan.FromHours(OverdueToleranceHours ?? DefaultOverdueToleranceHours);
+
     public IReadOnlyList<RepositoryShare> Shares => shares;
 
     public bool IsDeleted => DeletedAt is not null;
@@ -122,6 +136,18 @@ public sealed class BackupRepository
     public void SetQuota(long? quotaBytes) => QuotaBytes = quotaBytes;
 
     public void SetShowParticipantsInApps(bool show) => ShowParticipantsInApps = show;
+
+    /// <summary>How late backups may be (hours, 1–168; <c>null</c>: the default) and after how many days without any backup to tell (1–365; <c>null</c>: never).</summary>
+    public void SetMonitoring(int? overdueToleranceHours, int? alertAfterDays)
+    {
+        if (overdueToleranceHours is < 1 or > MaxOverdueToleranceHours || alertAfterDays is < 1 or > MaxAlertAfterDays)
+        {
+            throw new ArgumentOutOfRangeException(nameof(overdueToleranceHours), "Tolerance or days out of range.");
+        }
+
+        OverdueToleranceHours = overdueToleranceHours == DefaultOverdueToleranceHours ? null : overdueToleranceHours;
+        AlertAfterDays = alertAfterDays;
+    }
 
     /// <summary>Gives the repository to another user; a share the new owner had is no longer needed.</summary>
     public void SetOwner(string ownerId, string ownerName)

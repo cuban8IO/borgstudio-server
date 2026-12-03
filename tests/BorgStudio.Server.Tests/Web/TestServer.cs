@@ -105,7 +105,7 @@ public sealed class TestServer : WebApplicationFactory<Program>
             services.AddSingleton<BorgStudio.Server.Application.Abstractions.Notifications.INotificationSender>(Notifications);
 
             // Tests run the storage work (measuring, trash, moves) themselves, at the moment they choose.
-            foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker" or "MaintenanceWorker" or "MountWorker").ToList())
+            foreach (var worker in services.Where(d => d.ImplementationType?.Name is "StorageWorker" or "SystemMetricsWorker" or "ServerReadingWorker" or "MaintenanceWorker" or "MountWorker" or "MonitoringWorker").ToList())
             {
                 services.Remove(worker);
             }

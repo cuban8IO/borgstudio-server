@@ -407,6 +407,103 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                     b.ToTable("MaintenanceRuns", (string)null);
                 });
 
+            modelBuilder.Entity("BorgStudio.Server.Domain.Monitoring.Problem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OpenedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("ResolvedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ResolvedSilently")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepositoryId");
+
+                    b.HasIndex("ResolvedAt", "Key");
+
+                    b.ToTable("Problems", (string)null);
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Monitoring.ReportedJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("By")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("JobId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("LastOutcome")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("LastRunAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("LastSuccessAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("NextRunAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OverdueDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("RepositoryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceId");
+
+                    b.HasIndex("RepositoryId", "UserId", "DeviceId", "JobId");
+
+                    b.ToTable("ReportedJobs", (string)null);
+                });
+
             modelBuilder.Entity("BorgStudio.Server.Domain.Notifications.NotificationSettings", b =>
                 {
                     b.Property<string>("UserId")
@@ -429,6 +526,9 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Language")
                         .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("LastSummaryOn")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("SharedRepositories")
@@ -574,6 +674,10 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 
                     b.Property<long?>("Files")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("JobId")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
@@ -763,6 +867,9 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("AlertAfterDays")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -801,6 +908,9 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("OverdueToleranceHours")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("OwnerId")
                         .HasColumnType("TEXT");
@@ -1294,6 +1404,75 @@ namespace BorgStudio.Server.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BorgStudio.Server.Domain.Maintenance.MaintenanceRun", b =>
                 {
+                    b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
+                        .WithMany()
+                        .HasForeignKey("RepositoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Monitoring.Problem", b =>
+                {
+                    b.OwnsOne("BorgStudio.Server.Domain.Monitoring.ProblemFacts", "Facts", b1 =>
+                        {
+                            b1.Property<Guid>("ProblemId");
+
+                            b1.Property<DateTimeOffset?>("At");
+
+                            b1.Property<Guid?>("DatastoreId");
+
+                            b1.Property<int?>("Days");
+
+                            b1.Property<string>("Device");
+
+                            b1.Property<DateTimeOffset?>("DueAt");
+
+                            b1.Property<DateOnly?>("FullOn");
+
+                            b1.Property<string>("Job");
+
+                            b1.Property<DateTimeOffset?>("LastSuccessAt");
+
+                            b1.Property<long?>("LimitBytes");
+
+                            b1.Property<int?>("Maintenance");
+
+                            b1.Property<string>("Message");
+
+                            b1.Property<int?>("Reason");
+
+                            b1.Property<Guid?>("RepositoryId");
+
+                            b1.Property<string>("Subject")
+                                .IsRequired();
+
+                            b1.Property<long?>("UsedBytes");
+
+                            b1.Property<string>("UserId");
+
+                            b1.HasKey("ProblemId");
+
+                            b1.ToTable("Problems");
+
+                            b1
+                                .ToJson("Facts")
+                                .HasColumnType("TEXT");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProblemId");
+                        });
+
+                    b.Navigation("Facts")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BorgStudio.Server.Domain.Monitoring.ReportedJob", b =>
+                {
+                    b.HasOne("BorgStudio.Server.Domain.Access.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("BorgStudio.Server.Domain.Storage.BackupRepository", null)
                         .WithMany()
                         .HasForeignKey("RepositoryId")

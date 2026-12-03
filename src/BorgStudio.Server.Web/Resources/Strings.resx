@@ -2541,4 +2541,151 @@
   <data name="WebhookRemoveConfirm" xml:space="preserve">
     <value>Messages no longer go there.</value>
   </data>
+  <data name="ErrorMonitoringRange" xml:space="preserve">
+    <value>The tolerance can be 1 to 168 hours, the days 1 to 365.</value>
+  </data>
+  <data name="ProblemOverdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="ProblemBackupFailed" xml:space="preserve">
+    <value>Backup failed</value>
+  </data>
+  <data name="ProblemMaintenanceFailed" xml:space="preserve">
+    <value>{0} failed</value>
+  </data>
+  <data name="ProblemStorageLow" xml:space="preserve">
+    <value>Storage running low</value>
+  </data>
+  <data name="ProblemRecovered" xml:space="preserve">
+    <value>OK again</value>
+  </data>
+  <data name="ProblemSubjectJob" xml:space="preserve">
+    <value>{0} on {1}</value>
+  </data>
+  <data name="ProblemSubjectComputer" xml:space="preserve">
+    <value>{0} into {1}</value>
+  </data>
+  <data name="ProblemSubjectUser" xml:space="preserve">
+    <value>quota of {0}</value>
+  </data>
+  <data name="ProblemSubjectDatastore" xml:space="preserve">
+    <value>datastore {0}</value>
+  </data>
+  <data name="ProblemBodyMissed" xml:space="preserve">
+    <value>{0} should have backed up “{1}” into {2} at {3}.</value>
+  </data>
+  <data name="ProblemBodyJobDays" xml:space="preserve">
+    <value>{0} has not backed up “{1}” into {2} for more than {3} days.</value>
+  </data>
+  <data name="ProblemBodyRepositoryDays" xml:space="preserve">
+    <value>Nothing has been backed up into {0} for more than {1} days.</value>
+  </data>
+  <data name="ProblemLastBackup" xml:space="preserve">
+    <value>Last backup: {0}.</value>
+  </data>
+  <data name="ProblemNoBackupYet" xml:space="preserve">
+    <value>No backup yet.</value>
+  </data>
+  <data name="ProblemBodyBackupFailed" xml:space="preserve">
+    <value>The backup “{0}” of {1} into {2} failed ({3}).</value>
+  </data>
+  <data name="ProblemBodyComputerFailed" xml:space="preserve">
+    <value>A backup of {0} into {1} failed ({2}).</value>
+  </data>
+  <data name="ProblemBodyMaintenance" xml:space="preserve">
+    <value>“{0}” of {1} failed on the server ({2}).</value>
+  </data>
+  <data name="ProblemBodyRepositoryStorage" xml:space="preserve">
+    <value>{0} uses {1} of its quota of {2} ({3}).</value>
+  </data>
+  <data name="ProblemBodyUserStorage" xml:space="preserve">
+    <value>The repositories of {0} use {1} of the quota of {2} ({3}).</value>
+  </data>
+  <data name="ProblemBodyDatastore" xml:space="preserve">
+    <value>Datastore {0} has {1} of {2} free ({3} used).</value>
+  </data>
+  <data name="ProblemFullOn" xml:space="preserve">
+    <value>At this rate it is full on {0}.</value>
+  </data>
+  <data name="ProblemRecoveredBody" xml:space="preserve">
+    <value>Resolved after {0}.</value>
+  </data>
+  <data name="ProblemRecoveredBodyDays" xml:space="preserve">
+    <value>Resolved after {0} days.</value>
+  </data>
+  <data name="ProblemSummaryTitleOne" xml:space="preserve">
+    <value>{0}: 1 open problem</value>
+  </data>
+  <data name="ProblemSummaryTitle" xml:space="preserve">
+    <value>{0}: {1} open problems</value>
+  </data>
+  <data name="ProblemSummaryLine" xml:space="preserve">
+    <value>• {0} (since {1})</value>
+  </data>
+  <data name="ProblemsTitle" xml:space="preserve">
+    <value>Open problems</value>
+  </data>
+  <data name="ProblemsNone" xml:space="preserve">
+    <value>Everything is fine: no backup is overdue or failed, and nothing is running out of space.</value>
+  </data>
+  <data name="ProblemsSince" xml:space="preserve">
+    <value>since {0}</value>
+  </data>
+  <data name="MonitoringTitle" xml:space="preserve">
+    <value>Backup monitoring</value>
+  </data>
+  <data name="MonitoringIntro" xml:space="preserve">
+    <value>BorgStudio apps report their backup jobs here. The server tells when a job misses its schedule – also when the computer is off. Other clients (borgmatic, Vorta …) only count for the days without a backup.</value>
+  </data>
+  <data name="MonitoringNoJobs" xml:space="preserve">
+    <value>No BorgStudio app has reported jobs for this repository yet.</value>
+  </data>
+  <data name="MonitoringComputer" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="MonitoringJob" xml:space="preserve">
+    <value>Job</value>
+  </data>
+  <data name="MonitoringNextRun" xml:space="preserve">
+    <value>Next run</value>
+  </data>
+  <data name="MonitoringLastBackup" xml:space="preserve">
+    <value>Last backup</value>
+  </data>
+  <data name="MonitoringState" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="MonitoringByHand" xml:space="preserve">
+    <value>by hand</value>
+  </data>
+  <data name="MonitoringOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="MonitoringOverdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="MonitoringFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="MonitoringJobOf" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="MonitoringTolerance" xml:space="preserve">
+    <value>Tolerance (hours)</value>
+  </data>
+  <data name="MonitoringToleranceHelp" xml:space="preserve">
+    <value>How late a scheduled backup may be before it counts as overdue.</value>
+  </data>
+  <data name="MonitoringAlertAfter" xml:space="preserve">
+    <value>Tell after days without a backup</value>
+  </data>
+  <data name="MonitoringAlertAfterHelp" xml:space="preserve">
+    <value>Empty: never. Counts the backups of every client.</value>
+  </data>
+  <data name="MonitoringLastAny" xml:space="preserve">
+    <value>Last backup by any client: {0}</value>
+  </data>
+  <data name="MonitoringNoBackup" xml:space="preserve">
+    <value>No backup by any client yet.</value>
+  </data>
 </root>

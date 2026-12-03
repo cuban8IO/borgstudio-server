@@ -4,9 +4,11 @@
 @using System.Security.Claims
 @using BorgStudio.Server.Application.Abstractions.Accounts
 @using BorgStudio.Server.Application.Archives
+@using BorgStudio.Server.Application.Monitoring
 @using BorgStudio.Server.Application.Storage
 @using BorgStudio.Server.Domain.Storage
 @using BorgStudio.Server.Web.Localization
+@using BorgStudio.Server.Web.Components.Pages.Monitoring
 @inject IDispatcher Dispatcher
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
@@ -66,6 +68,13 @@ else
     }
 
     <MudGrid>
+        @if (problems.Count > 0)
+        {
+            <MudItem xs="12">
+                <ProblemsCard ActingUserId="@actingUserId" RepositoryId="Id" Problems="problems" />
+            </MudItem>
+        }
+
         <MudItem xs="12" md="6">
             <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.h6" HtmlTag="h2" GutterBottom="true">@Strings.RepositoryDetails</MudText>
@@ -185,6 +194,10 @@ else
         </MudItem>
 
         <MudItem xs="12">
+            <MonitoringCard ActingUserId="@actingUserId" RepositoryId="Id" />
+        </MudItem>
+
+        <MudItem xs="12">
             <MaintenanceCard ActingUserId="@actingUserId" RepositoryId="Id" @ref="maintenanceCard" />
         </MudItem>
 
@@ -227,6 +240,7 @@ else
     private bool serverReads;
     private bool isAdministrator;
     private RepositoryDetails? details;
+    private IReadOnlyList<ProblemInfo> problems = [];
     private bool loaded;
     private bool measuring;
     private bool polling;
@@ -244,6 +258,7 @@ else
     private async Task LoadAsync()
     {
         details = await Dispatcher.QueryAsync(new GetRepositoryQuery(actingUserId, Id));
+        problems = details is null ? [] : await Dispatcher.QueryAsync(new GetProblemsQuery(actingUserId, Id));
         serverReads = (await Dispatcher.QueryAsync(new GetServerReadingQuery(actingUserId, Id)))?.Enabled == true;
         loaded = true;
         breadcrumbs =

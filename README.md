@@ -113,7 +113,9 @@ such as `BorgStudio__Http__Enabled=true`.
 - **Interface:** JSON at `/api/v1` with `Authorization: Bearer <token>` – `GET server`, `GET datastores`,
   `GET|POST repositories`, `GET repositories/{id}` (usage, quota, last access, who else uses it),
   `PUT repositories/{id}/ssh-key`, `POST repositories/{id}/reports` (a run of the app: backup, check, prune or
-  compact with borg's figures), `DELETE device` (the app unpairs itself); pairing at `POST pairing` and
+  compact with borg's figures, and the backup job it belongs to), `PUT repositories/{id}/jobs` (the app's backup jobs
+  for the repository with their next scheduled time, watched for overdue backups), `DELETE device` (the app unpairs
+  itself); pairing at `POST pairing` and
   `POST pairing/complete`. It can only do what backing
   up needs: deleting, sharing and quotas stay in the web interface. Whether apps see who else uses a repository and when it was last
   accessed can be switched off for the whole server (*Settings*) and for each repository (its page).
@@ -140,6 +142,16 @@ such as `BorgStudio__Http__Enabled=true`.
 - **What about:** overdue backups, failed backups, failed checks and clean-ups the server ran, and storage running low –
   each can be switched off, plus the time of the daily summary. Administrators hear about every repository unless they
   limit it to their own; users can also hear about their computers' backups in repositories shared with them.
+- **When:** a new problem is told at once (the server looks every minute), the daily summary repeats what is still open,
+  and a message says when it is over. Open problems are also listed on the overview and on the repository's page.
+- **Overdue:** the BorgStudio app reports its backup jobs with their next scheduled time and their "no backup for days";
+  a job is overdue when its time passed by more than the repository's tolerance (6 hours unless changed) without a
+  backup, also when the computer is off. Each repository can also tell after a number of days without any backup – this
+  counts every client (borgmatic, Vorta …), as a connection after which the repository was bigger.
+- **Failed:** the last backup of a job (or computer) the app reported failed – warnings and skipped runs do not count;
+  or the server's last check, prune, delete or compact of the repository failed.
+- **Storage running low:** a repository's or user's quota, or a datastore, is 90 % full or the forecast says full within
+  14 days; it is over below 85 % (and no forecast within 21 days). Datastores concern administrators only.
 
 ## Development
 

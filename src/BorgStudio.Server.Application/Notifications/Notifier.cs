@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using BorgStudio.Server.Application.Abstractions.Accounts;
 using BorgStudio.Server.Application.Abstractions.Notifications;
 using BorgStudio.Server.Application.Abstractions.Settings;
+using BorgStudio.Server.Domain.Monitoring;
 using BorgStudio.Server.Domain.Notifications;
 
 using Microsoft.Extensions.Logging;
@@ -37,9 +38,31 @@ public interface INotificationTexts
     /// <summary>A stored secret cannot be decrypted any more (the server's key ring changed): enter it again.</summary>
     string SecretLost { get; }
 
+    /// <summary>The tolerance or the days of a repository's monitoring are out of range.</summary>
+    string MonitoringOutOfRange { get; }
+
     string TestTitle(string serverName);
 
     string TestBody(string serverName, string userName);
+
+    /// <summary>Switches texts and formats to <paramref name="language"/> until disposed; unknown or <c>null</c>: the server's.</summary>
+    IDisposable UseLanguage(string? language);
+
+    /// <summary>E.g. "Overdue: Documents on laptop".</summary>
+    string ProblemTitle(ProblemKind kind, ProblemFacts facts);
+
+    /// <summary>What happened, in a sentence or two (with borg's message, if any).</summary>
+    string ProblemBody(ProblemKind kind, ProblemFacts facts);
+
+    /// <summary>E.g. "OK again: Documents on laptop".</summary>
+    string RecoveredTitle(ProblemKind kind, ProblemFacts facts);
+
+    string RecoveredBody(ProblemKind kind, ProblemFacts facts, TimeSpan lasted);
+
+    string SummaryTitle(string serverName, int count);
+
+    /// <summary>One problem in the daily summary.</summary>
+    string SummaryLine(ProblemKind kind, ProblemFacts facts, DateTimeOffset openedAt);
 }
 
 /// <summary>Rules for what users enter.</summary>

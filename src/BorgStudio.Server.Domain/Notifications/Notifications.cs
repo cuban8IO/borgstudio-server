@@ -130,6 +130,9 @@ public sealed class NotificationSettings
 
     public const int MaxLanguageLength = 16;
 
+    /// <summary>The (server) day the last daily summary was due; <c>null</c>: none yet.</summary>
+    public DateOnly? LastSummaryOn { get; set; }
+
     public bool Wants(NotificationEvent notificationEvent) => Events.Contains(notificationEvent);
 
     public void SetEvents(IEnumerable<NotificationEvent> events) =>
