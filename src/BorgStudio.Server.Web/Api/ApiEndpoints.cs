@@ -21,8 +21,9 @@ namespace BorgStudio.Server.Web.Api;
 
 /// <summary>
 /// The interface the BorgStudio app uses (JSON over HTTPS, version 1): pairing, the repositories it
-/// can back up to, registering its SSH key, statistics, and the server's maintenance of repositories it
-/// reads. Deleting repositories, sharing and quotas stay in the web interface; what a token may prune
+/// can back up to, registering its SSH key, statistics, the server's maintenance of repositories it
+/// reads, and restoring through the server (archives, contents, files, SMB mounts). Deleting repositories,
+/// sharing and quotas stay in the web interface; what a token may prune
 /// is what its user's app could prune with borg anyway (full access, not append-only).
 /// </summary>
 internal static partial class ApiEndpoints
@@ -57,6 +58,7 @@ internal static partial class ApiEndpoints
         secured.MapPut("/repositories/{id:guid}/maintenance/checks", SetCheckScheduleAsync);
         secured.MapPost("/repositories/{id:guid}/maintenance/runs", StartMaintenanceAsync);
         secured.MapDelete("/device", UnpairAsync);
+        MapArchiveEndpoints(secured);
 
         // Unknown paths below /api answer in JSON too, not with the HTML page for "not found".
         api.MapFallback(() => TypedResults.Json(new ApiError("not_found", "There is no such interface."), statusCode: StatusCodes.Status404NotFound))
