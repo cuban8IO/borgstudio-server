@@ -466,9 +466,10 @@ internal sealed class SetMountIdleCommandHandler(StorageContext storage, IServer
 /// <param name="ShareName">The SMB share (\\server\name); <c>null</c> when not shared.</param>
 /// <param name="NfsPath">The exported folder (server:path); <c>null</c> when not exported.</param>
 /// <param name="NfsClients">Who may mount it over NFS.</param>
+/// <param name="BorgId">borg's id of the mounted archive; <c>null</c> for the whole repository.</param>
 public sealed record MountItem(
     Guid Id, string? ArchiveName, string? ShareName, string MountedBy, DateTimeOffset MountedAt, DateTimeOffset ExpiresAt,
-    string? NfsPath = null, string? NfsClients = null);
+    string? NfsPath = null, string? NfsClients = null, string? BorgId = null);
 
 /// <param name="CanMount">The user may mount (sees the contents, the server has the passphrase).</param>
 /// <param name="MountAvailable">The share helper runs and FUSE is there.</param>
@@ -504,7 +505,7 @@ internal sealed class GetMountsQueryHandler(StorageContext storage, IMountStore 
             canMount
                 ? [.. (await mounts.GetMountsAsync(repository.Id, cancellationToken)).Select(m => new MountItem(
                     m.Id, m.ArchiveName, m.ShareName, users.TryGetValue(m.MountedByUserId, out var user) ? user.UserName : "?", m.MountedAt, m.ExpiresAt,
-                    m.NfsClients is null ? null : folders.PathOf(m.Id), m.NfsClients))]
+                    m.NfsClients is null ? null : folders.PathOf(m.Id), m.NfsClients, m.BorgId))]
                 : [],
             status.Nfs);
     }

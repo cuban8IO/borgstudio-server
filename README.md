@@ -116,8 +116,13 @@ such as `BorgStudio__Http__Enabled=true`.
   compact with borg's figures, and the backup job it belongs to), `PUT repositories/{id}/jobs` (the app's backup jobs
   for the repository with their next scheduled time, watched for overdue backups), `DELETE device` (the app unpairs
   itself); pairing at `POST pairing` and
-  `POST pairing/complete`. It can only do what backing
-  up needs: deleting, sharing and quotas stay in the web interface. Whether apps see who else uses a repository and when it was last
+  `POST pairing/complete`. For repositories the server reads, the app restores through it: `GET repositories/{id}/archives`
+  (and `POST …/archives/read` to read them now), `GET …/archives/{archive}/folder?path=`, `GET …/search?q=`,
+  `GET …/archives/{archive}/tar?path=` (the items as an uncompressed tar stream with their full paths),
+  `GET|POST …/mounts`, `POST …/mounts/{mount}/keep`, `DELETE …/mounts/{mount}` (mounts shared over SMB), and
+  `GET smb` / `PUT smb/password` (the user's SMB sign-in) – looking inside only for owners, administrators and full
+  shares, as in the web interface. It can only do what backing
+  up and restoring need: deleting, sharing and quotas stay in the web interface. Whether apps see who else uses a repository and when it was last
   accessed can be switched off for the whole server (*Settings*) and for each repository (its page).
 
 ## Statistics
