@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 using BorgStudio.Server.Application.Abstractions.Archives;
 using BorgStudio.Server.Application.Abstractions.Messaging;
@@ -23,6 +24,7 @@ internal static partial class ApiEndpoints
         secured.MapGet("/repositories/{id:guid}/archives", GetArchivesAsync);
         secured.MapPost("/repositories/{id:guid}/archives/read", ReadArchivesAsync);
         secured.MapGet("/repositories/{id:guid}/archives/{borgId}/folder", GetFolderAsync);
+        secured.MapGet("/repositories/{id:guid}/archives/{borgId}/contents", GetContentsAsync);
         secured.MapGet("/repositories/{id:guid}/archives/{borgId}/tar", GetTarAsync);
         secured.MapGet("/repositories/{id:guid}/search", SearchAsync);
         secured.MapGet("/repositories/{id:guid}/mounts", GetMountsAsync);
@@ -118,6 +120,62 @@ internal static partial class ApiEndpoints
             folder.IndexingItems,
             [.. (folder.Entries ?? []).Select(e => new FolderEntryResponse(
                 e.Name, e.Path, e.Type.ToString(), e.Size, e.ModifiedAt, e.LinkTarget))]));
+    }
+
+    /// <summary>The answer while the server reads an archive's contents: the app asks again.</summary>
+    public sealed record ContentsPendingResponse(bool Indexed, long? IndexingItems);
+
+    /// <summary>
+    /// Every item of an archive, one JSON object per line as <c>borg list --json-lines</c> writes it (path,
+    /// type, size, mtime, linktarget), from the server's index: the app builds its folder tree and search
+    /// from it as from borg. While the server still reads the archive it answers 202 with how far it is.
+    /// </summary>
+    private static async Task GetContentsAsync(Guid id, string borgId, IDispatcher dispatcher, HttpContext context)
+    {
+        var contents = await dispatcher.QueryAsync(new GetArchiveEntriesQuery(UserId(context.User), id, borgId), context.RequestAborted);
+        if (contents is null)
+        {
+            await WriteErrorAsync(context, StatusCodes.Status404NotFound, NoContentsError);
+            return;
+        }
+
+        var response = context.Response;
+        if (contents.Entries is not { } entries)
+        {
+            response.StatusCode = StatusCodes.Status202Accepted;
+            await response.WriteAsJsonAsync(new ContentsPendingResponse(false, contents.IndexingItems), context.RequestAborted);
+            return;
+        }
+
+        response.ContentType = "application/x-ndjson";
+        response.Headers.CacheControl = "no-store";
+        await using var buffered = new BufferedStream(response.Body, 1 << 16);
+        var newLine = "\n"u8.ToArray();
+        await foreach (var entry in entries.WithCancellation(context.RequestAborted))
+        {
+            await using (var line = new Utf8JsonWriter(buffered))
+            {
+                line.WriteStartObject();
+                line.WriteString("path", entry.Path);
+                line.WriteString("type", entry.Type.ToString());
+                line.WriteNumber("size", entry.Size);
+                if (entry.ModifiedAt is { } modified)
+                {
+                    line.WriteString("mtime", modified.ToString("yyyy-MM-ddTHH:mm:ssK", CultureInfo.InvariantCulture));
+                }
+
+                if (entry.LinkTarget is { } target)
+                {
+                    line.WriteString("linktarget", target);
+                }
+
+                line.WriteEndObject();
+            }
+
+            await buffered.WriteAsync(newLine, context.RequestAborted);
+        }
+
+        await buffered.FlushAsync(context.RequestAborted);
     }
 
     public sealed record SearchArchiveResponse(string Id, string Name);

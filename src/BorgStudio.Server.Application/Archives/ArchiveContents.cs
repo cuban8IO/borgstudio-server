@@ -252,6 +252,51 @@ internal sealed class GetArchiveFolderQueryHandler(
     }
 }
 
+/// <summary>All items of an archive, for an app that keeps the whole contents.</summary>
+/// <param name="Entries"><c>null</c> while the archive's contents are not indexed yet.</param>
+/// <param name="IndexingItems">Items read so far while the archive is being indexed right now.</param>
+public sealed record ArchiveEntries(string ArchiveName, IAsyncEnumerable<FolderEntry>? Entries, long? IndexingItems);
+
+/// <summary>
+/// Every item of an archive; <c>null</c> if the user may not look inside the repository or the archive
+/// is unknown. An archive not indexed yet is put first in line.
+/// </summary>
+public sealed record GetArchiveEntriesQuery([property: Required] string ActingUserId, Guid RepositoryId, string BorgId) : IQuery<ArchiveEntries?>;
+
+internal sealed class GetArchiveEntriesQueryHandler(
+    IArchiveListStore archives,
+    IArchiveIndex index,
+    ArchiveAccess access,
+    ArchiveIndexing indexing) : IQueryHandler<GetArchiveEntriesQuery, ArchiveEntries?>
+{
+    public async Task<ArchiveEntries?> HandleAsync(GetArchiveEntriesQuery query, CancellationToken cancellationToken)
+    {
+        if (await access.RepositoryAsync(query.ActingUserId, query.RepositoryId, cancellationToken) is not { } repository)
+        {
+            return null;
+        }
+
+        var archive = (await archives.GetArchivesAsync(repository.Id, cancellationToken))
+            .FirstOrDefault(a => string.Equals(a.BorgId, query.BorgId, StringComparison.OrdinalIgnoreCase));
+        if (archive is null)
+        {
+            return null;
+        }
+
+        if ((await index.IndexedAsync(repository.Id, cancellationToken)).Contains(archive.BorgId))
+        {
+            return new ArchiveEntries(archive.Name, index.EntriesAsync(repository.Id, archive.BorgId, cancellationToken), null);
+        }
+
+        if (indexing.ProgressOf(repository.Id, archive.BorgId) is null)
+        {
+            indexing.Request(repository.Id, archive.BorgId);
+        }
+
+        return new ArchiveEntries(archive.Name, null, indexing.ProgressOf(repository.Id, archive.BorgId));
+    }
+}
+
 /// <summary>A search hit with the names of the archives that hold it (newest first).</summary>
 public sealed record ContentSearchHit(string Path, char Type, long Size, DateTimeOffset? ModifiedAt, IReadOnlyList<(string BorgId, string Name)> Archives);
 

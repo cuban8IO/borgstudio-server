@@ -117,7 +117,8 @@ such as `BorgStudio__Http__Enabled=true`.
   for the repository with their next scheduled time, watched for overdue backups), `DELETE device` (the app unpairs
   itself); pairing at `POST pairing` and
   `POST pairing/complete`. For repositories the server reads, the app restores through it: `GET repositories/{id}/archives`
-  (and `POST …/archives/read` to read them now), `GET …/archives/{archive}/folder?path=`, `GET …/search?q=`,
+  (and `POST …/archives/read` to read them now), `GET …/archives/{archive}/folder?path=`, `GET …/archives/{archive}/contents` (every item as `borg list --json-lines`
+  writes it, from the server's index), `GET …/search?q=`,
   `GET …/archives/{archive}/tar?path=` (the items as an uncompressed tar stream with their full paths),
   `GET|POST …/mounts`, `POST …/mounts/{mount}/keep`, `DELETE …/mounts/{mount}` (mounts shared over SMB), and
   `GET smb` / `PUT smb/password` (the user's SMB sign-in) – looking inside only for owners, administrators and full

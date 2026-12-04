@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 using BorgStudio.Server.Application.Abstractions.Archives;
 
@@ -221,6 +222,41 @@ internal sealed class ArchiveIndex(ServerPaths paths) : IArchiveIndex
 
         // Folders first, then by name as people sort.
         return [.. entries.OrderByDescending(e => e.IsFolder).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    public async IAsyncEnumerable<FolderEntry> EntriesAsync(
+        Guid repositoryId, string borgId, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        if (!File.Exists(FileOf(repositoryId)))
+        {
+            yield break;
+        }
+
+        await using var connection = await OpenAsync(repositoryId, cancellationToken);
+        if (await SeqAsync(connection, borgId, cancellationToken) is not { } seq)
+        {
+            yield break;
+        }
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT p.name, p.path, v.type, v.size, v.mtime, v.link
+            FROM paths p JOIN versions v ON v.path = p.id
+            WHERE p.id <> 0 AND v.first <= $seq AND v.last >= $seq
+            ORDER BY p.path
+            """;
+        command.Parameters.AddWithValue("$seq", seq);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            yield return new FolderEntry(
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2)[0],
+                reader.GetInt64(3),
+                reader.IsDBNull(4) ? null : DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(4)),
+                reader.IsDBNull(5) ? null : reader.GetString(5));
+        }
     }
 
     public async Task<IReadOnlyList<ArchiveSearchHit>> SearchAsync(

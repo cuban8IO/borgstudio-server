@@ -155,6 +155,38 @@ public sealed class RestoreApiTests
     }
 
     [Fact]
+    public async Task Contents_ComeFromTheIndex_AsBorgListsThem()
+    {
+        using var server = new TestServer();
+        var (adminId, _) = await UsersAsync(server);
+        var id = await RepositoryAsync(server, adminId);
+        using var app = await AppAsync(server, adminId, "laptop");
+
+        // Not read yet: the server reads it first, the app asks again.
+        using (var pending = await app.GetAsync($"/api/v1/repositories/{id}/archives/{SecondId}/contents"))
+        {
+            Assert.Equal(HttpStatusCode.Accepted, pending.StatusCode);
+            Assert.False((await pending.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("indexed").GetBoolean());
+        }
+
+        await Run.SendAsync(server, new IndexArchivesCommand());
+        using var contents = await app.GetAsync($"/api/v1/repositories/{id}/archives/{SecondId}/contents");
+        Assert.Equal(HttpStatusCode.OK, contents.StatusCode);
+        Assert.Equal("application/x-ndjson", contents.Content.Headers.ContentType!.MediaType);
+        var lines = (await contents.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => JsonDocument.Parse(line).RootElement).ToList();
+        Assert.Equal(["home", "home/me", "home/me/Documents", "home/me/Documents/Photos", "home/me/Documents/Photos/cat.jpg", "home/me/Documents/letter.txt"],
+            lines.Select(line => line.GetProperty("path").GetString()));
+        var cat = lines.Single(line => line.GetProperty("path").GetString()!.EndsWith("cat.jpg", StringComparison.Ordinal));
+        Assert.Equal(("-", 4L), (cat.GetProperty("type").GetString(), cat.GetProperty("size").GetInt64()));
+        Assert.Equal("d", lines[2].GetProperty("type").GetString());
+        Assert.True(DateTimeOffset.TryParse(cat.GetProperty("mtime").GetString(), out _));
+
+        using var unknown = await app.GetAsync($"/api/v1/repositories/{id}/archives/{new string('c', 64)}/contents");
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task AppendOnlyShares_SeeTheListButNotInside()
     {
         using var server = new TestServer();
@@ -168,7 +200,7 @@ public sealed class RestoreApiTests
         Assert.False(list.GetProperty("canReadContents").GetBoolean());
         Assert.Equal(2, list.GetProperty("archives").GetArrayLength());
 
-        foreach (var path in new[] { $"archives/{SecondId}/folder", $"archives/{SecondId}/tar", "search?q=letter" })
+        foreach (var path in new[] { $"archives/{SecondId}/folder", $"archives/{SecondId}/contents", $"archives/{SecondId}/tar", "search?q=letter" })
         {
             using var refused = await app.GetAsync($"/api/v1/repositories/{id}/{path}");
             Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);

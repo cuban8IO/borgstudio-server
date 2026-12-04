@@ -43,6 +43,12 @@ public interface IArchiveIndex
     /// <summary>The items in <paramref name="folder"/> ("" for the top); <c>null</c> if the archive is not in the index.</summary>
     Task<IReadOnlyList<FolderEntry>?> ListAsync(Guid repositoryId, string borgId, string folder, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Every item of an archive, ordered by path (nothing if the archive is not in the index): for an app
+    /// that keeps the whole contents (see <see cref="IndexedAsync"/> first).
+    /// </summary>
+    IAsyncEnumerable<FolderEntry> EntriesAsync(Guid repositoryId, string borgId, CancellationToken cancellationToken);
+
     /// <summary>Items whose name contains <paramref name="term"/> – in one archive, or in all (<paramref name="borgId"/> <c>null</c>).</summary>
     Task<IReadOnlyList<ArchiveSearchHit>> SearchAsync(Guid repositoryId, string term, string? borgId, int limit, CancellationToken cancellationToken);
 
